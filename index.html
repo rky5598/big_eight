@@ -79,10 +79,9 @@
   }
   .progress-text { font-size: 13px; font-weight: 600; white-space: nowrap; }
   .item-row {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(150px, 240px) 1fr auto;
     align-items: center;
-    justify-content: space-between;
     padding: 12px 14px;
     border-bottom: 1px solid #f1f3f4;
     gap: 12px;
@@ -92,7 +91,7 @@
   .item-word {
     font-size: 16px;
     font-weight: 600;
-    min-width: 210px;
+    min-width: 0;
   }
   .item-num {
     color: var(--muted);
@@ -104,6 +103,7 @@
     display: flex;
     gap: 8px;
     align-items: center;
+    justify-content: flex-end;
   }
   .likert-opt {
     display: flex;
@@ -231,6 +231,28 @@
     .card { box-shadow: none; border: none; padding: 0; }
     .interp-card { break-inside: avoid; }
   }
+  .wterm { cursor: pointer; border-bottom: 1px dashed #1a73e8; }
+  .wterm:hover { background: #e8f0fe; }
+  .gloss { display: block; margin: 6px 0 2px; padding: 6px 10px; border-left: 3px solid #1a73e8; background: #f4f8fe; font-size: 13px; color: #333; border-radius: 4px; align-self: center; }
+  .gloss.hidden { display: none; }
+  .tts-btn { border: none; background: transparent; cursor: pointer; font-size: 16px; margin-left: 6px; padding: 2px 5px; border-radius: 50%; transition: transform .15s; }
+  .tts-btn:hover { background: #e8f0fe; transform: scale(1.2); }
+  .rate-ctrl { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; font-size: 13px; }
+  .rate-btn { border: 1px solid var(--border, #ccc); background: #fff; border-radius: 6px; padding: 2px 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+  .rate-btn:hover { background: #e8f0fe; }
+    @media (max-width: 720px) {
+    .item-row { grid-template-columns: 1fr; gap: 6px; }
+    .item-word { font-size: 15px; }
+    .gloss { font-size: 12px; }
+    .likert-group { justify-content: stretch; }
+    .likert-opt { flex: 1 1 0; min-width: 0; padding: 6px 2px; }
+    .likert-opt span { font-size: 9px; line-height: 1.15; text-align: center; }
+    .likert-opt input[type="radio"] { width: 12px; height: 12px; }
+    .progress-wrap { flex-wrap: wrap; gap: 8px; }
+    .card table { display: block; overflow-x: auto; }
+    #report-canvas { max-width: 100%; }
+  }
+  @media print { .tts-btn, .rate-ctrl, .gloss { display: none; } }
 </style>
 </head>
 <body>
@@ -238,15 +260,17 @@
 <div class="container">
   <!-- ЭКРАН 1: ВВОДНЫЙ -->
   <div id="screen-intro" class="card">
-    <div class="badge">Психометрический стенд • Банк 256 дескрипторов</div>
+    <div class="badge">Психометрический стенд • Банк 384 дескрипторов и маркеров</div>
     <h1>Адаптивный 8-факторный лексический тест личности</h1>
     <p class="sub">
       Оцените, насколько каждое прилагательное описывает ваш устойчивый характер в повседневной жизни (по шкале от 1 до 5).
-      Тест состоит из двух этапов и автоматически адаптируется под ваш профиль:
+      Тест состоит из четырёх этапов и автоматически адаптируется под ваш профиль:
     </p>
     <ul style="margin:0 0 18px; padding-left:20px; font-size:14.5px;">
       <li><b>Этап 1 (64 вопроса):</b> базовый скрининг по всем 8 осям и 32 фасетам.</li>
-      <li><b>Этап 2 (72 вопроса):</b> алгоритм определяет ваши 4 наиболее выраженные оси и подгружает <b>по 24 уточняющих слова</b> для Топ-1 и Топ-2 осей (глубокая диагностика по 32 словам) и <b>по 12 уточняющих слов</b> для 3-й и 4-й осей (по 20 слов).</li>
+      <li><b>Этап 2 (72 вопроса):</b> алгоритм определяет 4 наиболее выраженные оси и подгружает <b>по 24 уточняющих слова</b> для Топ-1 и Топ-2 осей (глубокая диагностика по 32 словам) и <b>по 12 уточняющих слов</b> для 3-й и 4-й осей (по 20 слов).</li>
+      <li><b>Этап 3 (30–32 маркера):</b> для ведущих осей — скрининг состояний: 4 маркера реализации и слова-скрининга фрустрации на ось.</li>
+      <li><b>Этап 4 (до 32 слов):</b> синдромная детализация фрустраций — по 3 синдрома на фрустрированный вектор (жадность, обидчивость, гиперконтроль и др.) с рекомендациями для трекера. Клик по слову — свернуть подсказку, по 🔊 — озвучка с регулятором темпа.</li>
     </ul>
     <div style="margin-bottom:16px;">
       <label style="font-size:14px; font-weight:600;">Имя или ID респондента: </label>
@@ -261,7 +285,7 @@
   <!-- ЭКРАН 2: ТЕСТИРОВАНИЕ -->
   <div id="screen-test" class="hidden">
     <div class="progress-wrap no-print">
-      <div class="progress-text" id="stage-label">Этап 1 из 2</div>
+      <div class="progress-text" id="stage-label">Этап 1 из 4</div>
       <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
       <div class="progress-text" id="progress-counter">0 / 64</div>
     </div>
@@ -269,6 +293,7 @@
     <div class="card">
       <h2 id="test-title" style="margin-top:0;">Этап 1: Базовый скрининг (64 дескриптора)</h2>
       <p class="sub" id="test-desc">Шкала: 1 — совсем не про меня, 2 — скорее нет, 3 — средне / зависит от ситуации, 4 — скорее да, 5 — полностью про меня.</p>
+      <div class="rate-ctrl no-print"><span>Озвучка:</span><button class="rate-btn" onclick="adjustRate(-0.15)">−</button><span id="rate-val">1,00×</span><button class="rate-btn" onclick="adjustRate(0.15)">+</button><span style="color:#666;">Клик по слову — свернуть подсказку, по 🔊 — озвучка</span></div>
       <div id="items-container"></div>
       <div id="error-msg" style="color:var(--warn); font-weight:600; margin-top:12px;" class="hidden">
         Пожалуйста, ответьте на все выделенные красным пункты перед продолжением.
@@ -286,7 +311,7 @@
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
         <div>
           <div class="badge">Итоговый психометрический отчёт</div>
-          <h1 id="report-header">Профиль личности (136 дескрипторов)</h1>
+          <h1 id="report-header">Профиль личности (136 дескрипторов и маркеров состояний)</h1>
           <p class="sub" id="report-meta"></p>
         </div>
         <div class="btn-row no-print" style="margin-top:0;">
@@ -305,28 +330,20 @@
 
       <h2>Сводная таблица по 8 осям и 32 фасетам</h2>
       <p class="sub">Т-баллы нормированы относительно популяции (M = 50, SD = 10). Коридор 40–60 соответствует умеренной выраженности черты.</p>
-
       <table id="results-table">
         <thead>
-          <tr>
-            <th>Ось (вектор)</th>
-            <th>Уровень диагностики</th>
-            <th>Сырой балл</th>
-            <th>T-балл</th>
-            <th>Фасеты (T-баллы)</th>
-          </tr>
+          <tr><th>Ось (вектор)</th><th>Уровень диагностики</th><th>Сырой балл</th><th>T-балл</th><th>Фасеты (T-баллы)</th></tr>
         </thead>
         <tbody></tbody>
       </table>
 
+      <div id="pole-container"></div>
       <div id="interpretation-container"></div>
+    </div>
+  </div>
+</div>
 
-      </div><!-- /.card -->
-    </div><!-- /#screen-report -->
-  </div><!-- /.container -->
-
-  <script>
-// Полный банк 256 русских личностных дескрипторов (8 доменов x 4 фасета x 8 слов)
+<script>
 const BANK = [
 {
 id: "D1", name: "Кожный (Структура и прагматизм)", short: "Кожный\n(Структура)",
@@ -374,7 +391,7 @@ facets: [
 { id: "F2_4", name: "Справедливость", items: [
 {id:57,w:"справедливый",r:0,s:1},{id:58,w:"изворотливый",r:1,s:1},
 {id:59,w:"последовательный",r:0,s:2},{id:60,w:"бесхребетный",r:1,s:2},{id:61,w:"уклончивый",r:1,s:2},
-{id:62,w:"злопамятный",r:0,s:3},{id:63,w:"упрямый",r:0,s:3},{id:64,w:"нечестный",r:1,s:3}
+{id:62,w:"беспристрастный",r:0,s:3},{id:63,w:"объективный",r:0,s:3},{id:64,w:"нечестный",r:1,s:3}
 ]}
 ]
 },
@@ -388,8 +405,8 @@ facets: [
 ]},
 { id: "F3_2", name: "Склонность к риску", items: [
 {id:73,w:"рисковый",r:0,s:1},{id:74,w:"осторожный",r:1,s:1},
-{id:75,w:"дерзкий",r:0,s:2},{id:76,w:"застенчивый",r:1,s:2},{id:77,w:"пассивный",r:1,s:2},
-{id:78,w:"неукротимый",r:0,s:3},{id:79,w:"азартный",r:0,s:3},{id:80,w:"смиренный",r:1,s:3}
+{id:75,w:"дерзкий",r:0,s:2},{id:76,w:"благоразумный",r:1,s:2},{id:77,w:"пассивный",r:1,s:2},
+{id:78,w:"неукротимый",r:0,s:3},{id:79,w:"азартный",r:0,s:3},{id:80,w:"консервативный",r:1,s:3}
 ]},
 { id: "F3_3", name: "Решительность", items: [
 {id:81,w:"решительный",r:0,s:1},{id:82,w:"нерешительный",r:1,s:1},
@@ -422,8 +439,8 @@ facets: [
 {id:118,w:"неэмоциональный",r:1,s:3},{id:119,w:"трепетный",r:0,s:3},{id:120,w:"бесстрастный",r:1,s:3}
 ]},
 { id: "F4_4", name: "Эстетичность", items: [
-{id:121,w:"артистичный",r:0,s:1},{id:122,w:"прозаичный",r:1,s:1},
-{id:123,w:"мечтательный",r:0,s:2},{id:124,w:"суровый",r:1,s:2},{id:125,w:"жёсткий",r:1,s:2},
+{id:121,w:"утончённый",r:0,s:1},{id:122,w:"прозаичный",r:1,s:1},
+{id:123,w:"вдохновенный",r:0,s:2},{id:124,w:"неуклюжий",r:1,s:2},{id:125,w:"неотёсанный",r:1,s:2},
 {id:126,w:"восторженный",r:0,s:3},{id:127,w:"нежный",r:0,s:3},{id:128,w:"неумолимый",r:1,s:3}
 ]}
 ]
@@ -449,7 +466,7 @@ facets: [
 { id: "F5_4", name: "Уединённость", items: [
 {id:153,w:"уединённый",r:0,s:1},{id:154,w:"обывательский",r:1,s:1},
 {id:155,w:"отрешённый",r:0,s:2},{id:156,w:"приземлённый",r:1,s:2},{id:157,w:"мелочный",r:1,s:2},
-{id:158,w:"интровертированный",r:0,s:3},{id:159,w:"отчуждённый",r:0,s:3},{id:160,w:"безыдейный",r:1,s:3}
+{id:158,w:"интровертированный",r:0,s:3},{id:159,w:"самодостаточный",r:0,s:3},{id:160,w:"безыдейный",r:1,s:3}
 ]}
 ]
 },
@@ -473,8 +490,8 @@ facets: [
 ]},
 { id: "F6_4", name: "Остроумие", items: [
 {id:185,w:"остроумный",r:0,s:1},{id:186,w:"угрюмый",r:1,s:1},
-{id:187,w:"весёлый",r:0,s:2},{id:188,w:"мрачный",r:1,s:2},{id:189,w:"хмурый",r:1,s:2},
-{id:190,w:"красноречивый",r:0,s:3},{id:191,w:"живой",r:0,s:3},{id:192,w:"пасмурный",r:1,s:3}
+{id:187,w:"ироничный",r:0,s:2},{id:188,w:"занудный",r:1,s:2},{id:189,w:"скучный",r:1,s:2},
+{id:190,w:"красноречивый",r:0,s:3},{id:191,w:"насмешливый",r:0,s:3},{id:192,w:"тусклый",r:1,s:3}
 ]}
 ]
 },
@@ -488,7 +505,7 @@ facets: [
 ]},
 { id: "F7_2", name: "Скепсис", items: [
 {id:201,w:"недоверчивый",r:0,s:1},{id:202,w:"доверчивый",r:1,s:1},
-{id:203,w:"осмотрительный",r:0,s:2},{id:204,w:"легковерный",r:1,s:2},{id:205,w:"чистосердечный",r:1,s:2},
+{id:203,w:"настороженный",r:0,s:2},{id:204,w:"легковерный",r:1,s:2},{id:205,w:"чистосердечный",r:1,s:2},
 {id:206,w:"подозрительный",r:0,s:3},{id:207,w:"скептичный",r:0,s:3},{id:208,w:"неискушённый",r:1,s:3}
 ]},
 { id: "F7_3", name: "Проницательность", items: [
@@ -509,7 +526,7 @@ facets: [
 { id: "F8_1", name: "Стойкость", items: [
 {id:225,w:"выносливый",r:0,s:1},{id:226,w:"изнеженный",r:1,s:1},
 {id:227,w:"стойкий",r:0,s:2},{id:228,w:"хрупкий",r:1,s:2},{id:229,w:"работоспособный",r:0,s:2},
-{id:230,w:"невыносливый",r:1,s:3},{id:231,w:"крепкий",r:0,s:3},{id:232,w:"болезненный",r:1,s:3}
+{id:230,w:"невыносливый",r:1,s:3},{id:231,w:"крепкий",r:0,s:3},{id:232,w:"ослабленный",r:1,s:3}
 ]},
 { id: "F8_2", name: "Терпеливость", items: [
 {id:233,w:"терпеливый",r:0,s:1},{id:234,w:"нетерпеливый",r:1,s:1},
@@ -522,13 +539,14 @@ facets: [
 {id:246,w:"нервозный",r:1,s:3},{id:247,w:"стабильный",r:0,s:3},{id:248,w:"неуравновешенный",r:1,s:3}
 ]},
 { id: "F8_4", name: "Неприхотливость", items: [
-{id:249,w:"неприхотливый",r:0,s:1},{id:250,w:"капризный",r:1,s:1},
-{id:251,w:"трудолюбивый",r:0,s:2},{id:252,w:"привередливый",r:1,s:2},{id:253,w:"нервный",r:1,s:2},
+{id:249,w:"неприхотливый",r:0,s:1},{id:250,w:"неуживчивый",r:1,s:1},
+{id:251,w:"трудолюбивый",r:0,s:2},{id:252,w:"привередливый",r:1,s:2},{id:253,w:"неусидчивый",r:1,s:2},
 {id:254,w:"покладистый",r:0,s:3},{id:255,w:"миролюбивый",r:0,s:3},{id:256,w:"взрывной",r:1,s:3}
 ]}
 ]
 }
 ];
+
 // База психологических интерпретаций для каждого из 8 векторов
 const VECTOR_PROFILES = {
 D1: {
@@ -595,12 +613,55 @@ const PAIR_SYNERGIES = {
 "D8-D1": "Профиль высокой операционной надёжности: дисциплина и системность опираются на колоссальную выносливость и спокойствие в стрессе.",
 "D8-D2": "Профиль «несокрушимой опоры»: терпение, стабильность и трудолюбие соединяются с верностью принципам и высочайшей добросовестностью."
 };
+// ===== Полюсные маркеры состояний: 8 векторов x (4 реализации R + 4 фрустрации F) =====
+// Задача: разделить внутри одного вектора зрелый режим (реализация) и искажённый режим (фрустрация).
+
+// Словарь признаков реализации и фрустрации для текстовой интерпретации
+const POLE_TEXT = {
+D1: {
+r: "Кожный вектор в режиме реализации: скорость, гибкость, находчивость и целеустремлённость. Вы быстро перестраиваете планы и добиваетесь результата без лишних затрат энергии.",
+f: "Кожная фрустрация: жадность и прижимистость, вздорность, назойливость; накопленные «счёты» и стремление отыграться на людях или обстоятельствах."
+},
+D2: {
+r: "Анальный вектор в режиме реализации: основательность, запасливость, гостеприимство и забота о качестве. Опыт накапливается и передаётся другим, дом становится опорой.",
+f: "Анальная фрустрация: обидчивость, злопамятность и упрямое упирание; критика окружающих вместо конструктива, «подчистка» отношений по чужим ошибкам."
+},
+D3: {
+r: "Уретральный вектор в режиме реализации: великодушие, свободолюбие и инициатива. Вы ведёте за собой и способны отвечать за масштаб, не боясь ответственности.",
+f: "Уретральная фрустрация: паника, растерянность и запуганность; потеря воли и чувства опоры, «надлом» при превышении стрессовой нагрузки."
+},
+D4: {
+r: "Зрительный вектор в режиме реализации: милосердие, сопереживание, дружелюбие и творческое видение. Эмоции обращены к людям и преобразуются в любовь и творчество.",
+f: "Зрительная фрустрация: испуганность, мнительность, плаксивость и истеричность; страхи обращены внутрь, эмоции теряют зрелую форму."
+},
+D5: {
+r: "Звуковой вектор в режиме реализации: мудрость, философичность, увлечённость смыслом и одухотворённость. Внутренний диалог продуктивен и приводит к пониманию.",
+f: "Звуковая фрустрация: депрессивный фон, подавленность, отчуждённость и безучастность; ощущение «никто не поймёт» и уход в изоляцию."
+},
+D6: {
+r: "Оральный вектор в режиме реализации: обаяние, жизнерадостность, убедительная речь и приветливость. Вербальная энергия объединяет людей и снижает напряжение в группе.",
+f: "Оральная фрустрация: бестактность, крикливость, навязчивость и бесцеремонность; речь теряет меру и начинает расталкивать, а не объединять."
+},
+D7: {
+r: "Обонятельный вектор в режиме реализации: стратегичность, интуиция на скрытое, неуязвимость и осмотрительный расчёт. Вы видите суть и сохраняете хладнокровие.",
+f: "Обонятельная фрустрация: злорадство, мстительность, недоброжелательность и враждебность; защита от мира переходит в скрытую атаку на него."
+},
+D8: {
+r: "Мышечный вектор в режиме реализации: надёжность, непоколебимость, работящая выносливость и неспешный ровный темп. Вы — фундамент стабильности для окружающих.",
+f: "Мышечная фрустрация: агрессивность, озлобленность и буйство; накопленное напряжение прорывается взрывами вместо терпеливого действия."
+}
+};
+
 const LABELS_LIKERT = ["Совсем нет", "Скорее нет", "Средне", "Скорее да", "Точно да"];
 let currentStage = 1;
 let currentItems = [];
 let answers = {};
 let domainTiers = {};
+let axisRanking = [];
 let lastReportData = null;
+let stage3Items = [];
+let stage4Items = [];
+
 function shuffleArray(arr) {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -625,8 +686,10 @@ function startStage1() {
   currentItems = shuffleArray(list);
   document.getElementById("screen-intro").classList.add("hidden");
   document.getElementById("screen-test").classList.remove("hidden");
-  document.getElementById("stage-label").textContent = "Этап 1 из 2 • Скрининг";
+  document.getElementById("screen-report").classList.add("hidden");
+  document.getElementById("stage-label").textContent = "Этап 1 из 4 • Скрининг";
   document.getElementById("test-title").textContent = "Этап 1: Базовый скрининг (64 дескриптора)";
+  document.getElementById("test-desc").textContent = "Шкала: 1 — совсем не про меня, 2 — скорее нет, 3 — средне / зависит от ситуации, 4 — скорее да, 5 — полностью про меня.";
   document.getElementById("btn-next").textContent = "Рассчитать Этап 1 и перейти к уточнению →";
   renderItems();
 }
@@ -641,16 +704,10 @@ function renderItems() {
     let optsHtml = "";
     for (let v = 1; v <= 5; v++) {
       const checked = answers[it.id] === v ? "checked" : "";
-      const selClass = answers[it.id] === v ? "selected" : "";
-      optsHtml += `<label class="likert-opt ${selClass}">
-        <input type="radio" name="q${it.id}" value="${v}" ${checked}
-          onchange="selectAnswer(${it.id}, ${v}, this.parentElement)">
-        <b>${v}</b>
-        <span>${LABELS_LIKERT[v - 1]}</span>
-      </label>`;
+      const selClass = answers[it.id] === v ? " selected" : "";
+      optsHtml += `<label class="likert-opt${selClass}"><input type="radio" name="q${it.id}" value="${v}" ${checked} onchange="selectAnswer(${it.id}, ${v}, this.closest('.likert-opt'))"><span>${LABELS_LIKERT[v - 1]}</span></label>`;
     }
-    row.innerHTML = `<div class="item-word"><span class="item-num">${idx + 1}.</span>${it.w}</div>
-      <div class="likert-group">${optsHtml}</div>`;
+    row.innerHTML = `<div class="item-word"><span class="item-num">${idx + 1}.</span><span class="wterm" onclick="toggleGloss(this)" title="Свернуть / показать подсказку">${it.w}</span><button class="tts-btn no-print" onclick="speakWord('${it.w}')" title="Озвучить значение">🔊</button></div><div class="gloss">${GLOSS[it.w] || ""}</div><div class="likert-group">${optsHtml}</div>`;
     container.appendChild(row);
   });
   updateProgress();
@@ -678,12 +735,14 @@ function updateProgress() {
 function autoFillCurrentStage() {
   const fav1 = BANK[Math.floor(Math.random() * 8)].id;
   const fav2 = BANK[Math.floor(Math.random() * 8)].id;
-  const neutralPool = [2, 3, 4];
+  const neutralPool = [2, 3, 3, 3, 4];
   currentItems.forEach(it => {
-    let base = neutralPool[Math.floor(Math.random() * neutralPool.length)];
-    if (it.domId === fav1 || it.domId === fav2) {
-      base = it.r === 0 ? 5 : 1;
+    if (it.pol) {
+      answers[it.id] = it.pol === "R" ? 4 : 2;
+      return;
     }
+    let base = neutralPool[Math.floor(Math.random() * neutralPool.length)];
+    if (it.domId === fav1 || it.domId === fav2) base = it.r === 0 ? 5 : 1;
     answers[it.id] = base;
   });
   renderItems();
@@ -699,77 +758,137 @@ function handleNextStage() {
     return;
   }
   errEl.classList.add("hidden");
-
-  if (currentStage === 1) {
-    const ranking = BANK.map(d => {
-      let sum = 0, cnt = 0;
-      d.facets.forEach(f => f.items.forEach(it => {
-        if (it.s === 1) {
-          const raw = answers[it.id];
-          sum += it.r ? (6 - raw) : raw;
-          cnt++;
-        }
-      }));
-      const mean = sum / cnt;
-      return { id: d.id, name: d.name, t: toTScore(mean, 0.62) };
-    }).sort((a, b) => b.t - a.t);
-
-    domainTiers = {};
-    ranking.forEach((item, idx) => {
-      if (idx < 2) domainTiers[item.id] = "top12";
-      else if (idx < 4) domainTiers[item.id] = "top34";
-      else domainTiers[item.id] = "base";
-    });
-
-    const stage2List = [];
-    BANK.forEach(d => {
-      const tier = domainTiers[d.id];
-      if (tier === "base") return;
-      d.facets.forEach(f => f.items.forEach(it => {
-        if (tier === "top12" && (it.s === 2 || it.s === 3)) {
-          stage2List.push({ ...it, domId: d.id, facId: f.id });
-        } else if (tier === "top34" && it.s === 2) {
-          stage2List.push({ ...it, domId: d.id, facId: f.id });
-        }
-      }));
-    });
-
-    currentStage = 2;
-    currentItems = shuffleArray(stage2List);
-    document.getElementById("stage-label").textContent = "Этап 2 из 2 • Углубление";
-    document.getElementById("test-title").textContent = `Этап 2: Адаптивное уточнение (${currentItems.length} дескрипторов)`;
-    document.getElementById("test-desc").innerHTML =
-      `Алгоритм выбрал ваши ведущие оси: <b>${ranking[0].name}</b> и <b>${ranking[1].name}</b> (+24 слова),<br>
-      а также <b>${ranking[2].name}</b> и <b>${ranking[3].name}</b> (+12 слов). Оцените уточняющие характеристики:`;
-    document.getElementById("btn-next").textContent = "Завершить тест и построить профиль ✓";
-    renderItems();
-  } else {
-    buildFinalReport();
-  }
+  if (currentStage === 1) buildStage2();
+  else if (currentStage === 2) buildStage3();
+  else if (currentStage === 3) buildStage4();
+  else buildFinalReport();
 }
 
-function runFullDemo() {
-  startStage1();
-  currentItems.forEach(it => {
-    if (it.domId === "D5" || it.domId === "D1") answers[it.id] = it.r === 0 ? 5 : 1;
-    else if (it.domId === "D7" || it.domId === "D2") answers[it.id] = it.r === 0 ? 4 : 2;
-    else answers[it.id] = 3;
+function buildStage2() {
+  const ranking = BANK.map(d => {
+    let sum = 0, cnt = 0;
+    d.facets.forEach(f => f.items.forEach(it => {
+      if (it.s === 1) {
+        const raw = answers[it.id];
+        sum += it.r ? (6 - raw) : raw;
+        cnt++;
+      }
+    }));
+    const mean = sum / cnt;
+    return { id: d.id, name: d.name, t: toTScore(mean, 0.62) };
+  }).sort((a, b) => b.t - a.t);
+  axisRanking = ranking;
+  domainTiers = {};
+  ranking.forEach((item, idx) => {
+    if (idx < 2) domainTiers[item.id] = "top12";
+    else if (idx < 4) domainTiers[item.id] = "top34";
+    else domainTiers[item.id] = "base";
   });
-  handleNextStage();
-  currentItems.forEach(it => {
-    if (it.domId === "D5" || it.domId === "D1") {
-      answers[it.id] = it.r === 0 ? (Math.random() > 0.25 ? 5 : 4) : (Math.random() > 0.25 ? 1 : 2);
-    } else {
-      answers[it.id] = it.r === 0 ? 4 : 2;
+  const stage2List = [];
+  BANK.forEach(d => {
+    const tier = domainTiers[d.id];
+    if (tier === "base") return;
+    d.facets.forEach(f => f.items.forEach(it => {
+      if (tier === "top12" && (it.s === 2 || it.s === 3)) stage2List.push({ ...it, domId: d.id, facId: f.id });
+      else if (tier === "top34" && it.s === 2) stage2List.push({ ...it, domId: d.id, facId: f.id });
+    }));
+  });
+  currentStage = 2;
+  currentItems = shuffleArray(stage2List);
+  document.getElementById("stage-label").textContent = "Этап 2 из 4 • Углубление";
+  document.getElementById("test-title").textContent = `Этап 2: Адаптивное уточнение (${currentItems.length} дескрипторов)`;
+  document.getElementById("test-desc").innerHTML = `Алгоритм выбрал ваши ведущие оси: <b>${axisRanking[0].name}</b> и <b>${axisRanking[1].name}</b> (+24 слова), а также <b>${axisRanking[2].name}</b> и <b>${axisRanking[3].name}</b> (+12 слов). Оцените уточняющие характеристики.`;
+  document.getElementById("btn-next").textContent = "Перейти к диагностике состояний →";
+  renderItems();
+}
+
+function buildStage3() {
+  const list = [];
+  const top4 = axisRanking.slice(0, 4).map(x => x.id);
+  REAL_MARKERS.forEach((m, i) => {
+    if (top4.includes(m.d)) list.push({ id: 1000 + i, w: m.w, domId: m.d, pol: "R" });
+  });
+  SYNDROMES.forEach((s, si) => {
+    if (!top4.includes(s.d)) return;
+    s.words.forEach((wm, wi) => {
+      if (wm.scr) list.push({ id: 2000 + si * 4 + wi, w: wm.w, domId: s.d, pol: "F", syn: s.sid });
+    });
+  });
+  stage4Items = [];
+  currentStage = 3;
+  stage3Items = list;
+  currentItems = shuffleArray(list);
+  document.getElementById("stage-label").textContent = "Этап 3 из 4 • Скрининг состояний";
+  document.getElementById("test-title").textContent = `Этап 3: Скрининг состояний «реализация / фрустрация» (${currentItems.length} маркеров)`;
+  document.getElementById("test-desc").innerHTML = `Оцените, насколько каждое слово описывает ваше типичное состояние за последний год. Скрининг затрагивает только ведущие оси: <b>${axisRanking[0].name.split(" (")[0]}</b>, <b>${axisRanking[1].name.split(" (")[0]}</b>, <b>${axisRanking[2].name.split(" (")[0]}</b> и <b>${axisRanking[3].name.split(" (")[0]}</b>. По результатам алгоритм откроет углубление только по фрустрированным векторам. Клик по слову — свернуть подсказку, по 🔊 — озвучка значения и примера.`;
+  document.getElementById("btn-next").textContent = "Перейти к уточнению фрустраций →";
+  renderItems();
+}
+
+function poleStatFromStage3(dd) {
+  const rItems = stage3Items.filter(x => x.domId === dd && x.pol === "R");
+  const fItems = stage3Items.filter(x => x.domId === dd && x.pol === "F");
+  const rMean = rItems.reduce((a, x) => a + answers[x.id], 0) / rItems.length;
+  const fMean = fItems.reduce((a, x) => a + answers[x.id], 0) / fItems.length;
+  return { rMean, fMean, rT: toTScore(rMean, 0.82), fT: toTScore(fMean, 0.82) };
+}
+
+function buildStage4() {
+  const list = [];
+  const frAxes = [];
+  axisRanking.slice(0, 4).forEach(x => {
+    const ps = poleStatFromStage3(x.id);
+    const v = poleVerdict(ps);
+    if (v.label === "Фрустрация" || v.label === "Смешанное состояние") {
+      frAxes.push(x.name.split(" (")[0]);
+      SYNDROMES.forEach((s, si) => {
+        if (s.d !== x.id) return;
+        s.words.forEach((wm, wi) => {
+          if (!wm.scr) list.push({ id: 2000 + si * 4 + wi, w: wm.w, domId: s.d, pol: "F", syn: s.sid });
+        });
+      });
     }
   });
-  handleNextStage();
+  stage4Items = list;
+  if (list.length === 0) { buildFinalReport(); return; }
+  currentStage = 4;
+  currentItems = shuffleArray(list);
+  document.getElementById("stage-label").textContent = "Этап 4 из 4 • Синдромы фрустрации";
+  document.getElementById("test-title").textContent = `Этап 4: Синдромная детализация фрустраций (${currentItems.length} слов)`;
+  document.getElementById("test-desc").innerHTML = `Скрининг показал напряжённые векторы: <b>${frAxes.join(", ")}</b>. Оцените уточняющие слова — они распределят фрустрацию по конкретным синдромам (жадность, обидчивость, гиперконтроль и другие). Клик по слову — свернуть подсказку, по 🔊 — озвучка значения и примера.`;
+  document.getElementById("btn-next").textContent = "Завершить тест и построить профиль ✓";
+  renderItems();
 }
+
+// ===== Озвучка и словарные объяснения =====
+let ttsRate = 1.0;
+function adjustRate(delta) {
+  ttsRate = Math.min(1.6, Math.max(0.6, Math.round((ttsRate + delta) * 100) / 100));
+  const el = document.getElementById("rate-val");
+  if (el) el.textContent = ttsRate.toFixed(2).replace(".", ",") + "×";
+}
+function speakWord(w) {
+  if (!("speechSynthesis" in window)) { alert("Озвучка недоступна в этом браузере."); return; }
+  speechSynthesis.cancel();
+  const g = GLOSS[w], ex = typeof EXAMPLES !== "undefined" ? EXAMPLES[w] : null;
+  let text;
+  if (g) text = "Значение слова: " + g + (ex ? " Например: " + ex : "");
+  else text = w; // страховка: если определения нет, произносим само слово
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ru-RU"; u.rate = ttsRate;
+  const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith("ru"));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function toggleGloss(el) {
+  const g = el.closest(".item-row").querySelector(".gloss");
+  if (g) g.classList.toggle("hidden");
+}
+
 
 function buildFinalReport() {
   document.getElementById("screen-test").classList.add("hidden");
   document.getElementById("screen-report").classList.remove("hidden");
-
   let rawAll = [];
   const reportDomains = BANK.map(d => {
     const tier = domainTiers[d.id];
@@ -792,15 +911,51 @@ function buildFinalReport() {
     });
     const dMean = dSum / dCnt;
     const dSd = tier === "top12" ? 0.56 : (tier === "top34" ? 0.59 : 0.62);
-    return {
-      id: d.id, name: d.name, short: d.short, tier,
-      cnt: dCnt, mean: dMean, t: toTScore(dMean, dSd), facets
-    };
+    return { id: d.id, name: d.name, short: d.short, tier, cnt: dCnt, mean: dMean, t: toTScore(dMean, dSd), facets };
   });
 
   const acq = Math.round((rawAll.reduce((a, b) => a + b, 0) / rawAll.length) * 100) / 100;
   const acqOk = acq >= 2.3 && acq <= 3.7;
   const sorted = [...reportDomains].sort((a, b) => b.t - a.t);
+
+  // Полюсная диагностика: реализация / фрустрация для Топ-4 осей
+  const top4Ids = [sorted[0].id, sorted[1].id, sorted[2].id, sorted[3].id];
+  const poleStats = {};
+  let frSum = 0, frCnt = 0;
+  top4Ids.forEach(dd => {
+    const rItems = stage3Items.filter(x => x.domId === dd && x.pol === "R");
+    const fItems = stage3Items.filter(x => x.domId === dd && x.pol === "F");
+    const rMean = rItems.reduce((a, x) => a + answers[x.id], 0) / rItems.length;
+    const fMean = fItems.reduce((a, x) => a + answers[x.id], 0) / fItems.length;
+    poleStats[dd] = { rMean, fMean, rT: toTScore(rMean, 0.82), fT: toTScore(fMean, 0.82) };
+    frSum += fMean * 4; frCnt += 4;
+  });
+  const synStats = {};
+  let keySyn = null;
+  SYNDROMES.forEach((s, si) => {
+    if (!top4Ids.includes(s.d)) return;
+    let sum = 0, cnt = 0;
+    s.words.forEach((wm, wi) => {
+      const id = 2000 + si * 4 + wi;
+      if (answers[id] !== undefined) { sum += answers[id]; cnt++; }
+    });
+    if (cnt === 0) return;
+    const mean = sum / cnt;
+    const zone = mean <= 1.9 ? "фон" : (mean <= 2.7 ? "намечается" : (mean <= 3.5 ? "выраженная" : "акцентуированная"));
+    const rec = { d: s.d, sid: s.sid, name: s.name, mean, zone, cnt, advice: SYND_ADVICE[s.sid] || "" };
+    (synStats[s.d] = synStats[s.d] || []).push(rec);
+    if (!keySyn || mean > keySyn.mean) keySyn = rec;
+  });
+  const rsVerdict = {};
+  top4Ids.forEach(dd => {
+    const list = synStats[dd] || [];
+    const mx = list.length ? Math.max(...list.map(x => x.mean)) : 0;
+    if (mx >= 2.8) rsVerdict[dd] = poleStats[dd].rT >= 50 ? "Сильный вектор с локальным сбоем" : "Хроническая фрустрация";
+    else rsVerdict[dd] = poleVerdict(poleStats[dd]).label;
+  });
+  const frIndex = toTScore(frSum / frCnt, 0.55);
+  const totalAnswered = rawAll.length + stage3Items.length + stage4Items.length;
+
   const respName = document.getElementById("resp-name").value.trim() || "Анонимный респондент";
   const now = new Date();
   const dateStr = now.toLocaleDateString("ru-RU");
@@ -809,33 +964,28 @@ function buildFinalReport() {
   lastReportData = {
     timestamp: isoTimestamp,
     respName,
-    totalAnswered: rawAll.length,
+    totalAnswered,
     acq,
     acqOk,
     domains: reportDomains,
-    sorted
+    sorted,
+    poleStats,
+    frIndex,
+    top4Ids,
+    synStats,
+    rsVerdict,
+    keySyn
   };
 
   document.getElementById("report-header").textContent = `Профиль личности: ${respName}`;
-  document.getElementById("report-meta").textContent = `Дата: ${dateStr} • Пройдено ${rawAll.length} из 256 дескрипторов (экономия времени 47%)`;
-
+  document.getElementById("report-meta").textContent = `Дата: ${dateStr} • Пройдено ${totalAnswered} из 384 дескрипторов и маркеров`;
   document.getElementById("summary-boxes").innerHTML = `
-    <div class="stat-box">
-      <div class="lbl">Ведущая ось (Топ-1 • 32 слова)</div>
-      <div class="val" style="color:#c5221f; font-size:15.5px;">${sorted[0].name} (T = ${sorted[0].t})</div>
-    </div>
-    <div class="stat-box">
-      <div class="lbl">Субведущая ось (Топ-2 • 32 слова)</div>
-      <div class="val" style="color:#d93025; font-size:15.5px;">${sorted[1].name} (T = ${sorted[1].t})</div>
-    </div>
-    <div class="stat-box">
-      <div class="lbl">Вспомогательные оси (Топ 3–4 • по 20 слов)</div>
-      <div class="val" style="color:#b06000; font-size:14.5px;">${sorted[2].name.split(" (")[0]} (${sorted[2].t}), ${sorted[3].name.split(" (")[0]} (${sorted[3].t})</div>
-    </div>
-    <div class="stat-box">
-      <div class="lbl">Индекс соглашательства (норма 2.3–3.7)</div>
-      <div class="val" style="color:${acqOk ? '#188038' : '#d93025'};">${acq} (${acqOk ? 'Норма' : 'Сдвиг'})</div>
-    </div>`;
+    <div class="stat-box"><div class="lbl">Ведущая ось (Топ-1 • 32 слова)</div><div class="val" style="color:#c5221f; font-size:15.5px;">${sorted[0].name} (T = ${sorted[0].t})</div></div>
+    <div class="stat-box"><div class="lbl">Субведущая ось (Топ-2 • 32 слова)</div><div class="val" style="color:#d93025; font-size:15.5px;">${sorted[1].name} (T = ${sorted[1].t})</div></div>
+    <div class="stat-box"><div class="lbl">Вспомогательные оси (Топ 3–4 • по 20 слов)</div><div class="val" style="color:#b06000; font-size:14.5px;">${sorted[2].name.split(" (")[0]} (${sorted[2].t}), ${sorted[3].name.split(" (")[0]} (${sorted[3].t})</div></div>
+    <div class="stat-box"><div class="lbl">Индекс соглашательства (норма 2.3–3.7)</div><div class="val" style="color:${acqOk ? '#188038' : '#d93025'};">${acq} (${acqOk ? 'Норма' : 'Сдвиг'})</div></div>
+    <div class="stat-box"><div class="lbl">Интегральный индекс фрустрации (T)</div><div class="val" style="color:${frIndex >= 60 ? '#d93025' : '#188038'};">${frIndex}</div></div>
+    <div class="stat-box"><div class="lbl">Ключевой синдром фрустрации</div><div class="val" style="color:${keySyn && keySyn.mean >= 2.8 ? '#d93025' : '#188038'};">${keySyn ? `${keySyn.name} (${keySyn.mean.toFixed(1)} — ${keySyn.zone})` : "не выявлен"}</div></div>`;
 
   const tbody = document.querySelector("#results-table tbody");
   tbody.innerHTML = "";
@@ -845,131 +995,219 @@ function buildFinalReport() {
     else if (d.tier === "top34") badge = `<span class="tag-top34">Топ 3–4 (20 сл.)</span>`;
     const fText = d.facets.map(f => `${f.name}: <b>${f.t}</b>`).join(" • ");
     const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${d.name}</td>
-      <td>${badge}</td>
-      <td>${d.mean.toFixed(2)} / 5.00</td>
-      <td><b>${d.t}</b></td>
-      <td>${fText}</td>`;
+    tr.innerHTML = `<td>${d.name}</td><td>${badge}</td><td>${d.mean.toFixed(2)} / 5.00</td><td>${d.t}</td><td>${fText}</td>`;
     tbody.appendChild(tr);
   });
 
-  renderInterpretation(sorted, acq, acqOk);
-  drawCharts(reportDomains, sorted.slice(0, 4), respName, dateStr, acq);
+  renderPoleSection(sorted);
+  renderInterpretation(sorted, acq, acqOk, frIndex);
+  drawCharts(reportDomains, sorted.slice(0, 4), respName, dateStr, acq, totalAnswered);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function renderInterpretation(sorted, acq, acqOk) {
+function poleVerdict(ps) {
+  const diff = ps.rT - ps.fT;
+  if (diff >= 8) return { label: "Реализация", color: "#188038" };
+  if (diff <= -8) return { label: "Фрустрация", color: "#d93025" };
+  return { label: "Смешанное состояние", color: "#b06000" };
+}
+
+
+function renderPoleSection(sorted) {
+  const el = document.getElementById("pole-container");
+  const rowsHtml = sorted.slice(0, 4).map(d => {
+    const ps = lastReportData.poleStats[d.id];
+    const v = poleVerdict(ps);
+    return `<tr><td>${d.name.split(" (")[0]}</td><td>${ps.rT.toFixed(1)}</td><td>${ps.fT.toFixed(1)}</td><td><span style="color:${v.color}; font-weight:600;">${v.label}</span></td></tr>`;
+  }).join("");
+  const descHtml = sorted.slice(0, 2).map(d => {
+    const pt = POLE_TEXT[d.id];
+    return `<div class="interp-card"><h3>${d.name.split(" (")[0]} — что смотреть</h3><p><b>Признаки реализации:</b> ${pt.r}</p><p><b>Признаки фрустрации:</b> ${pt.f}</p></div>`;
+  }).join("");
+  const synRows = [];
+  sorted.slice(0, 4).forEach(d => {
+    const list = (lastReportData.synStats || {})[d.id] || [];
+    list.filter(x => x.mean >= 2.0).sort((a, b) => b.mean - a.mean).forEach(x => {
+      synRows.push(`<tr><td>${d.name.split(" (")[0]}</td><td>${x.name}</td><td>${x.mean.toFixed(2)} (по ${x.cnt} сл.)</td><td>${x.zone}</td><td>${x.advice}</td></tr>`);
+    });
+  });
+  const synTable = synRows.length
+    ? `<h3 style="margin-top:20px;">Синдромная детализация фрустраций</h3><p class="sub">Средний балл синдрома: ≤1,9 — фон; 2,0–2,7 — намечается; 2,8–3,5 — выраженная фрустрация; ≥3,6 — акцентуированная. Матрица «сила вектора × синдром» уточняет стратегию: у сильного вектора с локальным сбоем дозируется нагрузка, при хронической фрустрации сначала разгружают вектор, потом восстанавливают.</p><table><thead><tr><th>Ось</th><th>Синдром</th><th>Средний балл</th><th>Зона</th><th>Что делать (мостик к трекеру)</th></tr></thead><tbody>${synRows.join("")}</tbody></table>`
+    : `<p class="sub" style="margin-top:14px;">Выраженные синдромы фрустрации не выявлены: уточняющий этап не потребовался.</p>`;
+  el.innerHTML = `
+  <div class="interp-section">
+    <h2>Полюсные состояния ведущих осей: реализация против фрустрации</h2>
+    <p class="sub">Каждый вектор может работать в двух режимах. Реализация — зрелое состояние, при котором сила вектора служит целям человека. Фрустрация — искажённое состояние под грузом неисполненных желаний, травм и хронического напряжения. Скрининг построен на 4 маркерах реализации и 4 словах-скринингах фрустрации для каждой ведущей оси; далее фрустрация раскладывается на конкретные синдромы.</p>
+    <table>
+      <thead><tr><th>Ось</th><th>Реализация (T)</th><th>Фрустрация (T)</th><th>Вердикт</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    ${descHtml}
+    ${synTable}
+  </div>`;
+}
+
+
+function renderInterpretation(sorted, acq, acqOk, frIndex) {
   const top1 = sorted[0];
   const top2 = sorted[1];
   const p1 = VECTOR_PROFILES[top1.id];
   const p2 = VECTOR_PROFILES[top2.id];
-
-  // Поиск готовой синергии пары (в любом порядке) или формирование универсального синтеза
   const keyDirect = `${top1.id}-${top2.id}`;
   const keyRev = `${top2.id}-${top1.id}`;
   const synergyText = PAIR_SYNERGIES[keyDirect] || PAIR_SYNERGIES[keyRev] ||
     `Ваш профиль формируется на стыке двух ведущих осей: <b>${top1.name}</b> (T = ${top1.t}) задаёт базовый мотив и направление активности, а <b>${top2.name}</b> (T = ${top2.t}) определяет инструментальный стиль, которым вы реализуете свои цели в повседневных задачах.`;
-
-  // Поиск пикового и минимального фасета внутри Топ-1 и Топ-2
   const top1FacetsSorted = [...top1.facets].sort((a, b) => b.t - a.t);
   const top2FacetsSorted = [...top2.facets].sort((a, b) => b.t - a.t);
-
-  // Поиск пониженных осей (T < 40)
   const lowAxes = sorted.filter(d => d.t < 40);
   const lowText = lowAxes.length > 0
     ? `Выраженно низкие значения (T < 40) отмечены по осям: <b>${lowAxes.map(d => `${d.name.split(" (")[0]} (T=${d.t})`).join(", ")}</b>. В поведении это проявляется как устойчивый выбор противоположного полюса соответствующих шкал, что важно учитывать при распределении ролей в команде.`
     : `Ни одна из восьми осей не опускается ниже популяционной нормы (все T ≥ 40): это указывает на отсутствие жёстких поведенческих запретов и хорошую адаптивность в стандартных ситуациях.`;
-
   const validityNote = acqOk
     ? `Индекс соглашательства составляет <b>${acq}</b> (в пределах нормы 2.3–3.7): респондент дифференцированно оценивал прямые и обратные утверждения, результаты обладают высокой психометрической достоверностью.`
     : `<b>Внимание к достоверности:</b> индекс соглашательства равен <b>${acq}</b> (выход за пределы 2.3–3.7). Возможна общая тенденция соглашаться с большинством положительных качеств либо, напротив, излишне критическая самооценка.`;
 
+  const poleLine = (d) => {
+    const ps = lastReportData.poleStats[d.id];
+    const v = poleVerdict(ps);
+    const pt = POLE_TEXT[d.id];
+    const body = v.label === "Реализация" ? pt.r
+      : (v.label === "Фрустрация" ? pt.f
+        : `Реализация и фрустрация смешаны: ${pt.r} При этом заметны и признаки искажения: ${pt.f}`);
+    return `• <b>${d.name.split(" (")[0]}</b> — реализация T = ${ps.rT}, фрустрация T = ${ps.fT}. Вердикт: <b>${v.label}</b>. ${body}`;
+  };
+  const frNote = frIndex >= 60
+    ? `Интегральный индекс фрустрации высок (T = ${frIndex}): суммарно по четырём ведущим осям признаки искажённого состояния преобладают. Стоит снизить нагрузку или пересмотреть условия, в которых работают эти векторы.`
+    : (frIndex >= 45
+      ? `Интегральный индекс фрустрации умеренный (T = ${frIndex}): отдельные ведущие векторы работают в напряжённом режиме.`
+      : `Интегральный индекс фрустрации низкий (T = ${frIndex}): ведущие векторы работают преимущественно в режиме реализации.`);
+
+  const synLinesHtml = [];
+  sorted.slice(0, 4).forEach(d => {
+    const list = (lastReportData.synStats || {})[d.id] || [];
+    list.filter(x => x.mean >= 2.0).sort((a, b) => b.mean - a.mean).forEach(x => {
+      synLinesHtml.push(`<p><b>${d.name.split(" (")[0]} — ${x.name}:</b> средний балл ${x.mean.toFixed(2)} — зона «${x.zone}». ${x.advice}</p>`);
+    });
+  });
   const container = document.getElementById("interpretation-container");
   container.innerHTML = `
-    <div class="interp-section">
-      <h2>Автоматическая психологическая интерпретация профиля</h2>
-      <p class="sub">Синтез построен на основе 32-словных профилей двух ведущих векторов (Топ-1 и Топ-2) и анализа их внутренней фасетной структуры.</p>
-
-      <div class="interp-card synergy">
-        <h3>1. Ядро личности: связка «${top1.name.split(" (")[0]} + ${top2.name.split(" (")[0]}»</h3>
-        <p style="font-size:14px;">${synergyText}</p>
-      </div>
-
-      <div class="interp-card lead1">
-        <h3>2. Ведущий вектор (Топ-1, T = ${top1.t}): ${p1.title}</h3>
-        <ul class="interp-list">
-          <li><b>Базовая стратегия:</b> ${p1.core}</li>
-          <li><b>Внутренний акцент по фасетам:</b> наиболее ярко выражен фасет «${top1FacetsSorted[0].name}» (T = ${top1FacetsSorted[0].t}), наименее выражен — «${top1FacetsSorted[3].name}» (T = ${top1FacetsSorted[3].t}).</li>
-          <li><b>Зона риска и перегрузки:</b> ${p1.risks}</li>
-          <li><b>Рекомендация:</b> ${p1.advice}</li>
-        </ul>
-      </div>
-
-      <div class="interp-card lead2">
-        <h3>3. Субведущий вектор (Топ-2, T = ${top2.t}): ${p2.title}</h3>
-        <ul class="interp-list">
-          <li><b>Базовая стратегия:</b> ${p2.core}</li>
-          <li><b>Внутренний акцент по фасетам:</b> наиболее ярко выражен фасет «${top2FacetsSorted[0].name}» (T = ${top2FacetsSorted[0].t}), наименее выражен — «${top2FacetsSorted[3].name}» (T = ${top2FacetsSorted[3].t}).</li>
-          <li><b>Зона риска и перегрузки:</b> ${p2.risks}</li>
-          <li><b>Рекомендация:</b> ${p2.advice}</li>
-        </ul>
-      </div>
-
-      <div class="interp-card">
-        <h3>4. Баланс остальных осей и контроль достоверности</h3>
-        <ul class="interp-list">
-          <li><b>Вспомогательный контур (Топ 3–4):</b> оси ${sorted[2].name.split(" (")[0]} (T=${sorted[2].t}) и ${sorted[3].name.split(" (")[0]} (T=${sorted[3].t}) выступают как ситуативные ресурсы, подключаемые при изменении контекста.</li>
-          <li><b>Пониженные шкалы:</b> ${lowText}</li>
-          <li><b>Контроль качества ответов:</b> ${validityNote}</li>
-        </ul>
-      </div>
-    </div>`;
+  <div class="interp-section">
+    <h2>Автоматическая психологическая интерпретация профиля</h2>
+    <p class="sub">Синтез построен на основе 32-словных профилей двух ведущих векторов (Топ-1 и Топ-2), анализа их внутренней фасетной структуры и полюсной диагностики состояний (Этап 3).</p>
+    <div class="interp-card synergy">
+      <h3>1. Ядро личности: связка «${top1.name.split(" (")[0]} + ${top2.name.split(" (")[0]}»</h3>
+      <p>${synergyText}</p>
+    </div>
+    <div class="interp-card lead1">
+      <h3>2. Ведущий вектор (Топ-1, T = ${top1.t}): ${p1.title}</h3>
+      <ul class="interp-list">
+        <li>Базовая стратегия: ${p1.core}</li>
+        <li>Внутренний акцент по фасетам: наиболее ярко выражен фасет «${top1FacetsSorted[0].name}» (T = ${top1FacetsSorted[0].t}), наименее выражен — «${top1FacetsSorted[3].name}» (T = ${top1FacetsSorted[3].t}).</li>
+        <li>Зона риска и перегрузки: ${p1.risks}</li>
+        <li>Рекомендация: ${p1.advice}</li>
+      </ul>
+    </div>
+    <div class="interp-card lead2">
+      <h3>3. Субведущий вектор (Топ-2, T = ${top2.t}): ${p2.title}</h3>
+      <ul class="interp-list">
+        <li>Базовая стратегия: ${p2.core}</li>
+        <li>Внутренний акцент по фасетам: наиболее ярко выражен фасет «${top2FacetsSorted[0].name}» (T = ${top2FacetsSorted[0].t}), наименее выражен — «${top2FacetsSorted[3].name}» (T = ${top2FacetsSorted[3].t}).</li>
+        <li>Зона риска и перегрузки: ${p2.risks}</li>
+        <li>Рекомендация: ${p2.advice}</li>
+      </ul>
+    </div>
+    <div class="interp-card">
+      <h3>4. Полюсные состояния ведущих векторов: реализация против фрустрации</h3>
+      <p>${poleLine(top1)}</p>
+      <p>${poleLine(top2)}</p>
+      <p>${poleLine(sorted[2])}</p>
+      <p>${poleLine(sorted[3])}</p>
+      <p>${frNote}</p>
+    </div>
+    <div class="interp-card">
+      <h3>5. Синдромная детализация фрустраций</h3>
+      ${synLinesHtml.length ? synLinesHtml.join("") : "<p>Выраженные синдромы фрустрации не выявлены: уточняющий этап не потребовался.</p>"}
+    </div>
+    <div class="interp-card">
+      <h3>6. Баланс остальных осей и контроль достоверности</h3>
+      <ul class="interp-list">
+        <li>Вспомогательный контур (Топ 3–4): оси ${sorted[2].name.split(" (")[0]} (T=${sorted[2].t}) и ${sorted[3].name.split(" (")[0]} (T=${sorted[3].t}) выступают как ситуативные ресурсы, подключаемые при изменении контекста.</li>
+        <li>Пониженные шкалы: ${lowText}</li>
+        <li>Контроль качества ответов: ${validityNote}</li>
+      </ul>
+    </div>
+  </div>`;
 }
 
 function exportCSV() {
   if (!lastReportData) return;
-  // Заголовки: метаданные + 8 доменов (T и Raw) + 32 фасета (T) + все 256 сырых пунктов (Q1..Q256)
+  // Метаданные + 8 доменов (T/Raw/Tier) + 32 фасета (T) + полюсные T + все сырые пункты
   const headers = [
     "Timestamp", "Respondent", "Questions_Answered", "Acquiescence_Index",
-    "Top1_Domain", "Top2_Domain"
+    "Top1_Domain", "Top2_Domain", "Frustration_Index"
   ];
   lastReportData.domains.forEach(d => {
     headers.push(`${d.id}_T`, `${d.id}_Raw`, `${d.id}_Tier`);
   });
   lastReportData.domains.forEach(d => {
-    d.facets.forEach(f => {
-      headers.push(`${f.id}_T`);
-    });
+    d.facets.forEach(f => headers.push(`${f.id}_T`));
   });
-  for (let q = 1; q <= 256; q++) {
-    headers.push(`Q${q}_raw`);
-  }
+  lastReportData.domains.forEach(d => {
+    const ps = lastReportData.poleStats[d.id];
+    headers.push(`${d.id}_Real_T`, `${d.id}_Frus_T`, `${d.id}_Pole_Verdict`);
+  });
+  lastReportData.domains.forEach(d => {
+    const list = (lastReportData.synStats || {})[d.id] || [];
+    for (let k = 1; k <= 3; k++) {
+      headers.push(`${d.id}_S${k}`);
+    }
+    const synTopH = list.length ? list.reduce((a, b) => (b.mean > a.mean ? b : a), list[0]) : null;
+    headers.push(`${d.id}_Syn_Verdict`, `${d.id}_RS`);
+  });
+  REAL_MARKERS.forEach((m, i) => headers.push(`R${i + 1}_${m.d}`));
+  SYNDROMES.forEach((s, si) => s.words.forEach((wm, wi) => headers.push(`F${si * 4 + wi + 1}_${s.d}_${s.sid}`)));
 
-  // Строка значений
-  const safeName = '"' + lastReportData.respName.replace(/"/g, '""') + '"';
   const row = [
     lastReportData.timestamp,
-    safeName,
+    `"${lastReportData.respName.replace(/"/g, '""')}"`,
     lastReportData.totalAnswered,
     lastReportData.acq,
     lastReportData.sorted[0].id,
-    lastReportData.sorted[1].id
+    lastReportData.sorted[1].id,
+    lastReportData.frIndex
   ];
   lastReportData.domains.forEach(d => {
     row.push(d.t, d.mean.toFixed(3), d.tier);
   });
   lastReportData.domains.forEach(d => {
-    d.facets.forEach(f => {
-      row.push(f.t);
-    });
+    d.facets.forEach(f => row.push(f.t));
   });
-  // Для непройденных в адаптивном режиме вопросов ставим пустое значение (NaN при загрузке в pandas/R)
-  for (let q = 1; q <= 256; q++) {
-    row.push(answers[q] !== undefined ? answers[q] : "");
-  }
+  lastReportData.domains.forEach(d => {
+    const ps = lastReportData.poleStats[d.id];
+    if (ps) row.push(ps.rT, ps.fT, poleVerdict(ps).label);
+    else row.push("", "", "");
+  });
+  lastReportData.domains.forEach(d => {
+    const list = (lastReportData.synStats || {})[d.id] || [];
+    for (let k = 1; k <= 3; k++) {
+      const x = list.find(v => v.sid === `D${d.id.slice(1)}S${k}`);
+      row.push(x ? x.mean.toFixed(2) : "");
+    }
+    const synTopR = list.length ? list.reduce((a, b) => (b.mean > a.mean ? b : a), list[0]) : null;
+    row.push(synTopR ? `${synTopR.sid} ${synTopR.name} (${synTopR.zone})` : "");
+    row.push((lastReportData.rsVerdict || {})[d.id] || "");
+  });
+  // Сырые ответы: R1-R32 (реализация), F1-F96 (фрустрационные слова); неспрошенные — пустые
+  REAL_MARKERS.forEach((m, i) => {
+    const qid = 1000 + i;
+    row.push(answers[qid] !== undefined ? answers[qid] : "");
+  });
+  SYNDROMES.forEach((s, si) => s.words.forEach((wm, wi) => {
+    const qid = 2000 + si * 4 + wi;
+    row.push(answers[qid] !== undefined ? answers[qid] : "");
+  }));
 
-  // Добавляем UTF-8 BOM (\uFEFF) для корректного открытия кириллицы в Excel и совместимости с pandas.read_csv
+  // UTF-8 BOM (\uFEFF) для корректного открытия кириллицы в Excel и pandas
   const csvContent = "\uFEFF" + headers.join(",") + "\n" + row.join(",") + "\n";
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -983,19 +1221,18 @@ function exportCSV() {
   URL.revokeObjectURL(url);
 }
 
-function drawCharts(domains, top4Domains, respName, dateStr, acq) {
+function drawCharts(domains, top4Domains, respName, dateStr, acq, totalAnswered) {
   const canvas = document.getElementById("report-canvas");
   const ctx = canvas.getContext("2d");
   const W = canvas.width, H = canvas.height;
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
-
   ctx.fillStyle = "#174ea6";
   ctx.font = "bold 22px sans-serif";
   ctx.fillText(`Адаптивный 8-факторный профиль: ${respName}`, 40, 42);
   ctx.fillStyle = "#5f6368";
   ctx.font = "14px sans-serif";
-  ctx.fillText(`Дата: ${dateStr} | Вопросов: 136 из 256 | Индекс соглашательства: ${acq} | Шкала: Т-баллы (M=50, SD=10)`, 40, 66);
+  ctx.fillText(`Дата: ${dateStr} | Вопросов: ${totalAnswered} из 384 | Индекс соглашательства: ${acq} | Шкала: Т-баллы (M=50, SD=10)`, 40, 66);
 
   const cx = W / 2, cy = 335, maxR = 205;
   const n = domains.length;
@@ -1072,7 +1309,6 @@ function drawCharts(domains, top4Domains, respName, dateStr, acq) {
   ctx.fillStyle = "#202124";
   ctx.font = "bold 16px sans-serif";
   ctx.fillText("Детализация 16 фасетов для четырёх ведущих осей (Топ 1–2: по 8 слов/фасет, Топ 3–4: по 5 слов/фасет)", 40, topY);
-
   const barLeft = 330, barRight = W - 80, barWidth = barRight - barLeft;
   const rowH = 31;
   const x50 = barLeft + ((50 - 20) / 60) * barWidth;
@@ -1119,6 +1355,883 @@ function downloadPNG() {
   link.href = canvas.toDataURL("image/png");
   link.click();
 }
-  </script>
+
+
+function runFullDemo() {
+  startStage1();
+  currentItems.forEach(it => {
+    if (it.domId === "D5" || it.domId === "D1") answers[it.id] = it.r === 0 ? 5 : 1;
+    else if (it.domId === "D7" || it.domId === "D2") answers[it.id] = it.r === 0 ? 4 : 2;
+    else answers[it.id] = 3;
+  });
+  handleNextStage();
+  currentItems.forEach(it => {
+    if (it.domId === "D5" || it.domId === "D1") {
+      answers[it.id] = it.r === 0 ? (Math.random() > 0.25 ? 5 : 4) : (Math.random() > 0.25 ? 1 : 2);
+    } else {
+      answers[it.id] = it.r === 0 ? 4 : 2;
+    }
+  });
+  handleNextStage();
+  currentItems.forEach(it => {
+    if (it.pol === "R") {
+      answers[it.id] = (it.domId === "D5" || it.domId === "D1") ? 5 : (it.domId === "D7" ? 4 : 2);
+    } else {
+      const synMap = { D2S1: 5, D2S2: 3, D2S3: 2 };
+      answers[it.id] = it.domId === "D2" ? (synMap[it.syn] || 4) : (Math.random() > 0.5 ? 1 : 2);
+    }
+  });
+  handleNextStage();
+  if (currentStage === 4) {
+    currentItems.forEach(it => {
+      const synMap = { D2S1: 5, D2S2: 3, D2S3: 2 };
+      answers[it.id] = synMap[it.syn] || 3;
+    });
+    handleNextStage();
+  }
+}
+
+// ===== Слой состояний v3: реализация (R) + синдромы фрустрации =====
+const REAL_MARKERS = [
+  {d:"D1",w:"расторопный"},{d:"D1",w:"находчивый"},{d:"D1",w:"целеустремлённый"},{d:"D1",w:"гибкий"},
+  {d:"D2",w:"основательный"},{d:"D2",w:"запасливый"},{d:"D2",w:"гостеприимный"},{d:"D2",w:"домоседливый"},
+  {d:"D3",w:"великодушный"},{d:"D3",w:"свободолюбивый"},{d:"D3",w:"вдохновляющий"},{d:"D3",w:"инициативный"},
+  {d:"D4",w:"милосердный"},{d:"D4",w:"сопереживающий"},{d:"D4",w:"дружелюбный"},{d:"D4",w:"творческий"},
+  {d:"D5",w:"мудрый"},{d:"D5",w:"философичный"},{d:"D5",w:"увлечённый"},{d:"D5",w:"одухотворённый"},
+  {d:"D6",w:"обаятельный"},{d:"D6",w:"жизнерадостный"},{d:"D6",w:"убедительный"},{d:"D6",w:"приветливый"},
+  {d:"D7",w:"стратегичный"},{d:"D7",w:"интуитивный"},{d:"D7",w:"неуязвимый"},{d:"D7",w:"осмотрительный"},
+  {d:"D8",w:"надёжный"},{d:"D8",w:"непоколебимый"},{d:"D8",w:"работящий"},{d:"D8",w:"неспешный"}
+];
+
+const SYNDROMES = [
+ {d:"D1",sid:"D1S1",name:"Жадность и присвоение",words:[{w:"жадный",scr:1},{w:"прижимистый",scr:1},{w:"корыстный"},{w:"стяжательский"}]},
+ {d:"D1",sid:"D1S2",name:"Лживость и показуха",words:[{w:"лживый",scr:1},{w:"притворный"},{w:"показной"},{w:"хвастливый"}]},
+ {d:"D1",sid:"D1S3",name:"Суета и срыв планов",words:[{w:"торопливый",scr:1},{w:"мечущийся"},{w:"непоседливый"},{w:"авантюрный"}]},
+ {d:"D2",sid:"D2S1",name:"Обидчивость",words:[{w:"обидчивый",scr:1},{w:"злопамятный",scr:1},{w:"ворчливый"},{w:"самолюбивый"}]},
+ {d:"D2",sid:"D2S2",name:"Гиперконтроль порядка",words:[{w:"гиперконтролирующий",scr:1},{w:"придирающийся"},{w:"бюрократичный"},{w:"назойливый"}]},
+ {d:"D2",sid:"D2S3",name:"Упрямство и застой",words:[{w:"упрямый",scr:1},{w:"негибкий"},{w:"застывший"},{w:"ригидный"}]},
+ {d:"D3",sid:"D3S1",name:"Гневные вспышки при ущемлении",words:[{w:"гневливый",scr:1},{w:"несдержанный"},{w:"бесшабашный"},{w:"задиристый"}]},
+ {d:"D3",sid:"D3S2",name:"Безответственность",words:[{w:"безответственный",scr:1},{w:"наплевательский"},{w:"пренебрегающий"},{w:"самонадеянный"}]},
+ {d:"D3",sid:"D3S3",name:"Самовольство и бунт",words:[{w:"самовольный",scr:1},{w:"самоуправный"},{w:"строптивый"},{w:"бунтарский"}]},
+ {d:"D4",sid:"D4S1",name:"Драматизация",words:[{w:"драматизирующий",scr:1},{w:"демонстративный"},{w:"позёрский"},{w:"нарочитый"}]},
+ {d:"D4",sid:"D4S2",name:"Опасливость",words:[{w:"опасливый",scr:1},{w:"суеверный"},{w:"взвинченный"},{w:"паникёрский"}]},
+ {d:"D4",sid:"D4S3",name:"Капризы и эмоциональные качели",words:[{w:"капризный",scr:1},{w:"слезливый"},{w:"истеричный"},{w:"неустойчивый"}]},
+ {d:"D5",sid:"D5S1",name:"Цинизм и разочарование",words:[{w:"циничный",scr:1},{w:"разочарованный"},{w:"подавленный",scr:1},{w:"язвительный"}]},
+ {d:"D5",sid:"D5S2",name:"Уход в глухую замкнутость",words:[{w:"замкнувшийся",scr:1},{w:"отшельнический"},{w:"отчуждённый"},{w:"отгороженный"}]},
+ {d:"D5",sid:"D5S3",name:"Надменность и нигилизм",words:[{w:"высокомерный",scr:1},{w:"презрительный"},{w:"нигилистичный"},{w:"надменный"}]},
+ {d:"D6",sid:"D6S1",name:"Клоунство и глумление",words:[{w:"паясничающий",scr:1},{w:"глумливый",scr:1},{w:"брехливый"},{w:"ёрнический"}]},
+ {d:"D6",sid:"D6S2",name:"Непостоянство и расхлябанность",words:[{w:"переменчивый",scr:1},{w:"несерьёзный"},{w:"нестабильный"},{w:"расхлябанный"}]},
+ {d:"D6",sid:"D6S3",name:"Провокаторство",words:[{w:"подначивающий",scr:1},{w:"провокационный"},{w:"проказливый"},{w:"бесцеремонный"}]},
+ {d:"D7",sid:"D7S1",name:"Подозрительность и слежение",words:[{w:"выслеживающий",scr:1},{w:"подсматривающий"},{w:"интриганский",scr:1},{w:"тайный"}]},
+ {d:"D7",sid:"D7S2",name:"Мстительность и злорадство",words:[{w:"мстительный",scr:1},{w:"злорадный"},{w:"припомняющий"},{w:"карающий"}]},
+ {d:"D7",sid:"D7S3",name:"Холодная враждебность",words:[{w:"враждебный",scr:1},{w:"жестокий"},{w:"бесчеловечный"},{w:"деспотичный"}]},
+ {d:"D8",sid:"D8S1",name:"Агрессия и озлобление",words:[{w:"агрессивный",scr:1},{w:"озлобленный",scr:1},{w:"буйный"},{w:"одичалый"}]},
+ {d:"D8",sid:"D8S2",name:"Грубая силовая реакция",words:[{w:"драчливый",scr:1},{w:"кулачный"},{w:"силовой"},{w:"давящий"}]},
+ {d:"D8",sid:"D8S3",name:"Застой и «залипание»",words:[{w:"ленивый",scr:1},{w:"вялый"},{w:"заторможенный"},{w:"неповоротливый"}]}
+];
+
+const SYND_ADVICE = {
+ D1S1:"Вести учёт «отданий»: 2 недели фиксировать каждое расставание ресурсом; дозировать накопление через регулярную помощь другим.",
+ D1S2:"Разграничить факты и показ: неделя без приукрашенных сообщений; сверять обещания с чек-листом выполненного.",
+ D1S3:"Дробить планы на 15-минутные шаги; правило «одно дело за раз», таймер на переключение, вечерняя сверка плана и факта.",
+ D2S1:"Техника «прощение-зачёт»: выписать обиды, каждой назначить цену и срок списания; вечерний ритуал благодарности.",
+ D2S2:"Снизить надзор: делегировать 3 зоны контроля, сплошные проверки заменить выборочными; принять «достаточно хорошо».",
+ D2S3:"Дробление задач: одно незаконченное дело в день; правило «сдать неидеальное раньше срока».",
+ D3S1:"Дозированная разрядка: физическая нагрузка до гневной волны; пауза 10 минут перед ответом на ущемление.",
+ D3S2:"Якорь ответственности: публичные обязательства и напарник-свидетель по каждому обещанию; учёт сорванных сроков.",
+ D3S3:"Дать каналу самовольства легальный выход: зона, где решение — ваше (свой проект, руководство малой группой).",
+ D4S1:"Переход от страха к сопереживанию: дневник чужих радостей; эмоцию показывать после события, а не в разгар драмы.",
+ D4S2:"Градуированная экспозиция: список страхов по силе, шаг навстречу слабейшему раз в два дня с фиксацией в трекере.",
+ D4S3:"Ритм эмоций: фиксировать качели в трекере; правило «переждать вспышку 20 минут перед решением или словом».",
+ D5S1:"Смысловой канал: одна страница писательского или исследовательского труда в день; обесценивание ограничить одним текстом.",
+ D5S2:"Дозированный контакт: один глубокий разговор в день; выход в пространство смысла — дискуссия, кружок, наставничество.",
+ D5S3:"Заземление через служение: применять глубину к пользе конкретных людей, а не к их обесцениванию.",
+ D6S1:"Канал юмора в дело: готовить остроты к делу, а не к глумлению; правило «шутка не в укор».",
+ D6S2:"Каркас дня: три обязательных ритуала; завершение начатого прежде нового; фиксация незавершённого в трекере.",
+ D6S3:"Перенаправить провокацию в перформанс: сцена, стендап, озвучка, ведение — вместо подначивания близких.",
+ D7S1:"Замена слежки прямым вопросом: правило «не собирать досье»; один честный разговор вместо трёх скрытых проверок.",
+ D7S2:"Списание счётов: список «возвращённых долгов» закрывать прощением; злорадство заменять выводом на будущее.",
+ D7S3:"Вместо мести — граница: холодную дистанцию заменить ясным ограничением доступа и условиями.",
+ D8S1:"Дозированная нагрузка: силовая разрядка 3 раза в неделю; работу руками — до усталости, а не до срыва.",
+ D8S2:"Канал силы: спорт, ремесло, земля; тяжёлая физическая усталость перед сложными разговорами.",
+ D8S3:"Дробление задач: один шаг в день; короткие действия против «залипания»; учёт выполненного за неделю."
+};
+
+const GLOSS = {
+  "организованный": "всё держит в порядке и системе",
+  "аккуратный": "точность и опрятность в деталях",
+  "системный": "строит работу как стройную структуру",
+  "методичный": "действует по проверенной схеме, шаг за шагом",
+  "хаотичный": "действует без порядка, вслепую",
+  "несобранный": "теряет фокус и порядок в делах",
+  "беспорядочный": "живёт и работает без системы",
+  "неорганизованный": "не выстраивает процессы и сроки",
+  "пунктуальный": "не опаздывает, держит договорённости по времени",
+  "дисциплинированный": "следует правилам и режиму без скидок",
+  "собранный": "концентрируется и не распускается",
+  "планомерный": "двигается по плану, без рывков",
+  "необязательный": "срывает договорённости и сроки",
+  "безалаберный": "работает кое-как, без заботы о порядке",
+  "непунктуальный": "опаздывает и подводит по времени",
+  "сумбурный": "действует вразнобой, без плана",
+  "бережливый": "экономит ресурсы и бережёт накопленное",
+  "экономный": "тратит расчётливо, без излишеств",
+  "практичный": "оценивает всё через пользу и выгоду",
+  "предприимчивый": "находит выгоду там, где другие проходят мимо",
+  "расточительный": "тратит без счёта и расчёта",
+  "нерасчётливый": "не просчитывает цену решений",
+  "непрактичный": "выбирает красивое вместо полезного",
+  "разбросанный": "распыляет ресурсы и внимание",
+  "рассудительный": "взвешивает до того, как действовать",
+  "прагматичный": "выбирает решение по практической пользе",
+  "деловитый": "блистает результативностью в делах",
+  "рациональный": "опирается на логику, а не на порыв",
+  "импульсивный": "действует под порыв, без расчёта",
+  "легкомысленный": "не задумывается о последствиях",
+  "спонтанный": "действует по наитию, без подготовки",
+  "беспечный": "живёт сегодня, не думая о завтра",
+  "принципиальный": "не идёт против своих принципов",
+  "честный": "говорит и поступает прямо, без обмана",
+  "порядочный": "держит рамки приличия и долга",
+  "неподкупный": "не меняется за выгоду",
+  "лицемерный": "под маской прячет обратное",
+  "беспринципный": "гнётся под обстоятельства без опоры",
+  "двуличный": "носит две правды для разных людей",
+  "продажный": "меняет позицию за цену",
+  "педантичный": "до мелочей требует порядка и чистоты",
+  "обстоятельный": "делает основательно, с полной проработкой",
+  "скрупулёзный": "замечает и выверяет каждую мелочь",
+  "тщательный": "работает без небрежности и спешки",
+  "небрежный": "работает спустя рукава",
+  "неаккуратный": "не следит за чистотой исполнения",
+  "халатный": "относится к делу без должной ответственности",
+  "недобросовестный": "не вкладывается так, как обещал",
+  "верный": "держит привязанность и слово",
+  "добросовестный": "относится к делу с полной отдачей",
+  "постоянный": "не меняет привычек и привязанностей",
+  "преданный": "сохраняет верность через годы",
+  "ветреный": "легко меняет симпатии и решения",
+  "ненадёжный": "подводит в ответственный момент",
+  "непостоянный": "сегодня одно, завтра другое",
+  "вероломный": "предаёт, нарушая доверие",
+  "справедливый": "взвешивает по правде, а не по выгоде",
+  "последовательный": "придерживается линии из раза в раз",
+  "беспристрастный": "оценивает без личных симпатий",
+  "объективный": "опирается на факты, а не на обиду",
+  "изворотливый": "уходит от прямой ответственности",
+  "бесхребетный": "не держит позицию под давлением",
+  "уклончивый": "ответы уводит в туман",
+  "нечестный": "допускает ложь и подтасовки",
+  "отважный": "идёт на опасность, когда другие отступают",
+  "смелый": "не тормозит перед риском",
+  "бесстрашный": "не знает тормоза страха",
+  "храбрый": "дерётся там, где страшно всем",
+  "робкий": "теряется перед лицом угрозы",
+  "трусливый": "убегает при первой опасности",
+  "боязливый": "видит угрозу там, где её нет",
+  "пугливый": "вздрагивает от любого резкого события",
+  "рисковый": "любит ставки и азарт риска",
+  "дерзкий": "ломает рамки нагло и открыто",
+  "неукротимый": "не смиряется ни при каких условиях",
+  "азартный": "заводится от ставки и вызова",
+  "осторожный": "считает риски до шага",
+  "благоразумный": "выбирает безопасный и разумный путь",
+  "пассивный": "не инициирует, а плывёт по течению",
+  "консервативный": "предпочитает проверенное новому",
+  "решительный": "берёт решение без колебаний",
+  "напористый": "продавливает свой курс",
+  "волевой": "держит линию через сопротивление",
+  "амбициозный": "ставит цели выше обычного масштаба",
+  "нерешительный": "долго колеблется перед выбором",
+  "малодушный": "сдаёт позицию при первом нажиме",
+  "безынициативный": "ждёт команды, не действуя сам",
+  "мягкотелый": "гнётся от любого давления",
+  "властный": "стремится править и подчинять",
+  "независимый": "не терпит чужой опеки",
+  "самовластный": "правит единолично и жёстко",
+  "своенравный": "делает по-своему вопреки уговорам",
+  "ведомый": "следует за теми, кто громче",
+  "покорный": "принимает чужую власть без сопротивления",
+  "уступчивый": "отдаёт позицию, чтобы не конфликтовать",
+  "послушный": "исполняет указания без вопросов",
+  "сострадательный": "переживает чужую боль как свою",
+  "чуткий": "улавливает чужое настроение до слов",
+  "отзывчивый": "откликается на чужую беду делом",
+  "жалостливый": "склонен к жалости и слезам за других",
+  "чёрствый": "не откликается на чужую боль",
+  "бездушный": "относится к людям как к вещам",
+  "безжалостный": "не смягчает удар по слабому",
+  "бессердечный": "остаётся холодным там, где плачут",
+  "сентиментальный": "растроган до слёз от чувствительности сцен",
+  "эмпатичный": "точно читает и чувствует эмоции других",
+  "сочувствующий": "делит чужую боль и радость",
+  "сердечный": "тепло относится к людям",
+  "равнодушный": "пропускает чужие страдания мимо",
+  "бесчувственный": "не видит и не чувствует чужих эмоций",
+  "сухой": "общается без тепла и участия",
+  "неотзывчивый": "не приходит на помощь",
+  "ранимый": "болезненно принимает обиду и критику",
+  "впечатлительный": "пропускает события через глубокие переживания",
+  "тревожный": "живёт с фоновым чувством угрозы",
+  "трепетный": "бережно относится к тонкому и живому",
+  "толстокожий": "не замечает намёков и чужой боли",
+  "хладнокровный": "сохраняет холод в острых ситуациях",
+  "неэмоциональный": "не показывает и не впускает эмоции",
+  "бесстрастный": "рассказывает о драме без единой эмоции",
+  "утончённый": "чувствует изящное и прекрасное",
+  "вдохновенный": "горит творческим порывом",
+  "восторженный": "восторгается красотой без стеснения",
+  "нежный": "проявляет бережную теплоту",
+  "прозаичный": "видит только практическую сторону",
+  "неуклюжий": "вне формы и вкуса, топорно",
+  "неотёсанный": "грубоват, не воспитан в тонкостях",
+  "неумолимый": "не даёт скидок и пощады",
+  "глубокомысленный": "мыслит на большую глубину, вглубь сути",
+  "задумчивый": "часто уходит в размышления",
+  "рефлексирующий": "анализирует себя и свои мотивы",
+  "углублённый": "уходит в тему до дна",
+  "поверхностный": "скользит по верхам",
+  "легковесный": "мыслит и говорит без веса",
+  "плоский": "не видит глубины и второго смысла",
+  "неглубокий": "останавливается на очевидном",
+  "любознательный": "жаден до нового знания",
+  "аналитичный": "разбирает всё на элементы и связи",
+  "пытливый": "не успокаивается, пока не поймёт",
+  "интеллектуальный": "живёт в мире идей и мыслей",
+  "нелюбопытный": "новое знание не интересует",
+  "узколобый": "мыслит в одной узкой рамке",
+  "тривиальный": "мыслит штампами и банальностями",
+  "неоригинальный": "не рождает своих идей",
+  "созерцательный": "долго наблюдает прежде, чем включаться",
+  "вдумчивый": "вчитывается и вдумывается до сути",
+  "сосредоточенный": "держит фокус на главном",
+  "погружённый": "живёт внутри своей темы",
+  "суетный": "суетится по мелочам без глубины",
+  "банальный": "мыслит затёртыми истинами",
+  "шаблонный": "говорит и думает по трафарету",
+  "заурядный": "обыденный, без особой глубины",
+  "уединённый": "нуждается в одиночестве как в воздухе",
+  "отрешённый": "отстранён от суеты мира",
+  "интровертированный": "черпаёт энергию из внутреннего мира",
+  "самодостаточный": "обходится без внешнего признания",
+  "обывательский": "живёт бытовыми заботами и штампами",
+  "приземлённый": "интересуется только практическим",
+  "мелочный": "увязает в мелочах без большого смысла",
+  "безыдейный": "живёт без вопросов о смысле",
+  "разговорчивый": "легко и много говорит",
+  "словоохотливый": "охотно вступает в разговор",
+  "говорливый": "болтает свободно и много",
+  "болтливый": "не умеет останавливать поток слов",
+  "немногословный": "говорит мало и по делу",
+  "молчаливый": "предпочитает молчание речи",
+  "неразговорчивый": "разговор не охотно заводит",
+  "безмолвный": "держит молчание как норму",
+  "общительный": "легко сходится с людьми",
+  "коммуникабельный": "эффективен в контактах любого рода",
+  "компанейский": "душа компании, свой среди своих",
+  "радушный": "тепло и щедро принимает людей",
+  "нелюдимый": "избегает людей и компаний",
+  "замкнутый": "держит людей на расстоянии",
+  "неконтактный": "с трудом входит в контакт",
+  "некоммуникабельный": "избегает общения и обмена",
+  "экспрессивный": "ярко выражает эмоции и движения",
+  "оживлённый": "оживляет любое общество",
+  "шумный": "звук его присутствия слышен всем",
+  "громогласный": "говорит на весь зал",
+  "тихий": "держит низкий тон и негромкую манеру",
+  "сдержанный": "не выплёскивает эмоции наружу",
+  "необщительный": "общению предпочитает одиночество",
+  "скованный": "зажат в движениях и словах",
+  "остроумный": "бьёт точно словом и каламбуром",
+  "ироничный": "любит тонкую усмешку и подтекст",
+  "красноречивый": "владеет речью как инструментом",
+  "насмешливый": "склонен колко подшучивать",
+  "угрюмый": "носит мрачность как маску",
+  "занудный": "долбит одну тему без юмора",
+  "скучный": "речь без жизни и искры",
+  "тусклый": "нет ярости и света в подаче",
+  "скрытный": "не раскрывает себя и свои планы",
+  "дипломатичный": "говорит так, чтобы никого не задеть",
+  "закрытый": "не пускает посторонних внутрь",
+  "непроницаемый": "по лицу ничего не прочтёшь",
+  "прямолинейный": "говорит как есть, без обиняков",
+  "открытый": "не прячет ни намерений, ни чувств",
+  "откровенный": "рассказывает о себе без утайки",
+  "прямодушный": "прост и прям в помыслах",
+  "недоверчивый": "пока не проверит — не верит",
+  "настороженный": "держит внутреннюю готовность к подвоху",
+  "подозрительный": "видит заговор там, где его нет",
+  "скептичный": "по умолчанию не верит обещаниям",
+  "доверчивый": "верит людям без проверок",
+  "легковерный": "проглатывает любую историю",
+  "чистосердечный": "чист сердцем и без задних мыслей",
+  "неискушённый": "не знает тёмных ходов жизни",
+  "проницательный": "видит скрытые мотивы за словами",
+  "дальновидный": "просчитывает ходы на шаги вперёд",
+  "расчётливый": "выстраивает выгоду просчитанно",
+  "прозорливый": "предвидит исход до события",
+  "наивный": "верит миру как ребёнок",
+  "простодушный": "не подозревает подвоха вовсе",
+  "недальновидный": "не видит последствий своих решений",
+  "незамысловатый": "прост без хитростей и уловок",
+  "хитрый": "находит обходные пути к цели",
+  "лукавый": "гнёт правду с улыбкой",
+  "коварный": "готовит удар из-за красивой обёртки",
+  "манипулятивный": "управляет людьми через их слабости",
+  "бесхитростный": "не умеет хитрить и лукавить",
+  "искренний": "говорит правду без подоплёки",
+  "непосредственный": "действует прямо и без задних мыслей",
+  "простоватый": "прост до прозрачности",
+  "выносливый": "держит нагрузку дольше всех",
+  "стойкий": "не ломается под ударом",
+  "работоспособный": "работает долго и без спада",
+  "крепкий": "сильное тело и крепкая хватка",
+  "изнеженный": "не приспособлен к грубости жизни",
+  "хрупкий": "ломается от первой нагрузки",
+  "невыносливый": "выдыхается на половине дистанции",
+  "ослабленный": "физически истощён и без сил",
+  "терпеливый": "способен ждать и терпеть долго",
+  "усидчивый": "выдерживает монотонность часами",
+  "выдержанный": "не срывается под давлением",
+  "неторопливый": "делает всё в спокойном темпе",
+  "нетерпеливый": "не умеет ждать",
+  "суетливый": "дёргается по мелочам",
+  "беспокойный": "не находит покоя",
+  "взбалмошный": "скакит настроением и решениями",
+  "спокойный": "внутренний ров и тишина",
+  "уравновешенный": "не качается между полюсами",
+  "невозмутимый": "ничем не выведешь из равновесия",
+  "стабильный": "ровный в состояниях и результатах",
+  "вспыльчивый": "вспыхивает гневом от любой искры",
+  "раздражительный": "вскипает от мелочей",
+  "нервозный": "носит внутреннее напряжение постоянно",
+  "неуравновешенный": "качается от бури до штиля",
+  "неприхотливый": "довольствуется малым",
+  "трудолюбивый": "любит работу и работает много",
+  "покладистый": "не спорит, идёт навстречу",
+  "миролюбивый": "не ищет конфликта, мирит людей",
+  "неуживчивый": "трудно уживается с людьми",
+  "привередливый": "придирается к условиям и еде",
+  "неусидчивый": "не может долго сидеть на месте",
+  "взрывной": "взрывается мгновенно и громко",
+  "расторопный": "быстро и чётко доводит дела до конца",
+  "находчивый": "выходит из затруднения находкой на ходу",
+  "целеустремлённый": "идёт к цели, не сворачивая",
+  "гибкий": "легко меняет тактику под обстановку",
+  "основательный": "делает вещи фундаментально, на годы",
+  "запасливый": "держит запас на всякий случай",
+  "гостеприимный": "щедро открывает дом и стол",
+  "домоседливый": "чувствует опору в доме и семье",
+  "великодушный": "широк и щедр в отношениях с людьми",
+  "свободолюбивый": "не терпит ограничений свободы",
+  "вдохновляющий": "зажигает других своим порывом",
+  "инициативный": "первым берёт дело в свои руки",
+  "милосердный": "проявляет деятельную любовь к людям",
+  "сопереживающий": "живо разделяет чувства других",
+  "дружелюбный": "располагает к себе и держит дружбу",
+  "творческий": "создаёт новое из чувства прекрасного",
+  "мудрый": "видит суть вещей через опыт и глубину",
+  "философичный": "смотрит на жизнь как на большую мысль",
+  "увлечённый": "живёт своим делом с полным погружением",
+  "одухотворённый": "живёт идеями выше материального",
+  "обаятельный": "притягивает людей личной прелестью",
+  "жизнерадостный": "весь в свете и радости жизни",
+  "убедительный": "способен убедить словом и логикой",
+  "приветливый": "открыто и тепло встречает людей",
+  "стратегичный": "видит дальний ход событий",
+  "интуитивный": "знает без объяснений, как правильно",
+  "неуязвимый": "выдерживает давление без потерь",
+  "осмотрительный": "просматривает риски заранее",
+  "надёжный": "не подведёт никогда",
+  "непоколебимый": "устойчив, как скала",
+  "работящий": "любит и умеет работать руками",
+  "неспешный": "делает в своём ровном ритме",
+  "жадный": "не может расстаться со своим",
+  "прижимистый": "держит свойство крепко и не делится",
+  "корыстный": "во всём ищет личную выгоду",
+  "стяжательский": "накапливает ради самого накопления",
+  "лживый": "врёт системно и по привычке",
+  "притворный": "носит маску вместо лица",
+  "показной": "делает напоказ, а не по сути",
+  "хвастливый": "выставляет себя напоказ при каждом случае",
+  "торопливый": "вечно спешит и рвёт сроки",
+  "мечущийся": "мечется между делами без результата",
+  "непоседливый": "не может усидеть на месте",
+  "авантюрный": "лезет в рискованные безрассудные схемы",
+  "обидчивый": "копит обиду с любой мелочи",
+  "злопамятный": "помнит обиды годами и ждёт расчёта",
+  "ворчливый": "ворчит по любому поводу",
+  "самолюбивый": "болезненно дорожит собственным достоинством",
+  "гиперконтролирующий": "контролирует всё и всех до мелочей",
+  "придирающийся": "ищет ошибки там, где их нет",
+  "бюрократичный": "прячет за формальностями живое дело",
+  "назойливый": "достаёт мелочной настойчивостью",
+  "упрямый": "не сдвигается ни на шаг",
+  "негибкий": "не умеет менять подход",
+  "застывший": "застрял в старых формах",
+  "ригидный": "мысли и привычки окаменели",
+  "гневливый": "вспыхивает гневом по мелочи",
+  "несдержанный": "выплёскивает эмоцию мгновенно",
+  "бесшабашный": "действует без оглядки на последствия",
+  "задиристый": "ищет стычку первым",
+  "безответственный": "не отвечает за сделанное",
+  "наплевательский": "относится к делу с полным пренебрежением",
+  "пренебрегающий": "пренебрегает людьми и обязательствами",
+  "самонадеянный": "уверен в себе сверх меры",
+  "самовольный": "действует без спроса и разрешения",
+  "самоуправный": "правит по-своему, нарушая рамки",
+  "строптивый": "сопротивляется любому указанию",
+  "бунтарский": "всё время против установленного",
+  "драматизирующий": "раздувает события до драмы",
+  "демонстративный": "играет чувства на публику",
+  "позёрский": "живёт для зрителей и аплодисментов",
+  "нарочитый": "искусственно подчёркивает свои чувства",
+  "опасливый": "боится всего заранее",
+  "суеверный": "живёт по приметам и страхам",
+  "взвинченный": "нервно натянут как струна",
+  "паникёрский": "поднимает панику из пустяка",
+  "капризный": "требует своего со слезами и дутьём",
+  "слезливый": "плачет по каждому поводу",
+  "истеричный": "теряет контроль в эмоциональной вспышке",
+  "неустойчивый": "настроение скачет без опоры",
+  "циничный": "отрицает ценности с ухмылкой",
+  "разочарованный": "выжжен разочарованием в людях",
+  "подавленный": "опущен под грузом безысходности",
+  "язвительный": "жалит словом наотмашь",
+  "замкнувшийся": "закрылся от людей наглухо",
+  "отшельнический": "уходит от мира в изоляцию",
+  "отчуждённый": "оторван от людей и мира",
+  "отгороженный": "ставит стену между собой и другими",
+  "высокомерный": "смотрит на людей сверху вниз",
+  "презрительный": "пренебрегает всеми как пустыми",
+  "нигилистичный": "отрицает всё: ценности, смыслы, авторитеты",
+  "надменный": "высокая мания своего превосходства",
+  "паясничающий": "превращает всё в шутовство",
+  "глумливый": "насмехается жестоко и зло",
+  "брехливый": "говорит громко и без удержу",
+  "ёрнический": "ерничает над всем святым",
+  "переменчивый": "меняется каждый час",
+  "несерьёзный": "ни к чему не относится всерьёз",
+  "нестабильный": "ни курса, ни опоры",
+  "расхлябанный": "распущен и не собран",
+  "подначивающий": "вечно цепляет и дёргает людей",
+  "провокационный": "специально вызывает реакции",
+  "проказливый": "пакостит ради веселья",
+  "бесцеремонный": "лезет без спроса и границ",
+  "выслеживающий": "следит за людьми скрыто",
+  "подсматривающий": "подглядывает за чужой жизнью",
+  "интриганский": "плетёт интриги за спинами",
+  "тайный": "живёт в скрытных делах",
+  "мстительный": "мстит за любую рану",
+  "злорадный": "радуется чужой беде",
+  "припомняющий": "вечно припоминает старые счёты",
+  "карающий": "выносит приговоры самовольно",
+  "враждебный": "носит вражду как постоянный фон",
+  "жестокий": "причиняет боль без жалости",
+  "бесчеловечный": "заходит за черту человечности",
+  "деспотичный": "давит властью без милости",
+  "агрессивный": "идёт на людей с нападением",
+  "озлобленный": "накопил злобу до постоянства",
+  "буйный": "вышел из-под контроля",
+  "одичалый": "потерял человеческие тормоза",
+  "драчливый": "задирает и лезет в драку",
+  "кулачный": "решает всё через кулак",
+  "силовой": "давит грубой силой",
+  "давящий": "подавляет присутствием и напором",
+  "ленивый": "не шевелится без нужды",
+  "вялый": "без энергии и желания",
+  "заторможенный": "движения и мысли в замедлении",
+  "неповоротливый": "медлителен и тяжёл на подъём",
+};
+
+// ===== Примеры из жизни для озвучки (после определения) =====
+const EXAMPLES = {
+  "организованный": "планирует неделю так, что всё успевает",
+  "хаотичный": "хватается за дела вразнобой, без плана",
+  "аккуратный": "стол всегда чистый, вещи по местам",
+  "несобранный": "теряет ручки и забывает записи",
+  "системный": "решает задачи по стройной схеме",
+  "беспорядочный": "в вещах и делах вечный кавардак",
+  "методичный": "двигается по шагам, не перескакивая",
+  "неорганизованный": "не ведёт списков и всё откладывает",
+  "пунктуальный": "приходит минута в минуту",
+  "необязательный": "обещает и не приходит",
+  "дисциплинированный": "подъём, зарядка и работа по режиму",
+  "безалаберный": "делает наспех и на авось",
+  "непунктуальный": "вечно опаздывает минут на двадцать",
+  "собранный": "сосредоточен и ничего не упускает",
+  "планомерный": "двигается к цели этап за этапом",
+  "сумбурный": "дела врасхлобучку, без ясного порядка",
+  "бережливый": "экономит каждую копейку с умом",
+  "расточительный": "тратит деньги, не считая",
+  "экономный": "подсчитывает расходы до рубля",
+  "нерасчётливый": "тратит, не думая о завтра",
+  "практичный": "берёт только то, что пригодится",
+  "непрактичный": "покупает красивое, но бесполезное",
+  "предприимчивый": "видит выгоду там, где другие проходят мимо",
+  "разбросанный": "начинает десять дел и не заканчивает ни одно",
+  "рассудительный": "прежде чем решить, всё взвешивает",
+  "импульсивный": "сначала делает, потом думает",
+  "прагматичный": "выбирает то, что даёт результат",
+  "легкомысленный": "живёт одним днём, не задумываясь",
+  "спонтанный": "решения принимает вдруг, без подготовки",
+  "деловитый": "быстро и толково решает рабочие вопросы",
+  "рациональный": "выбирает путь с наименьшими затратами",
+  "беспечный": "не тревожится о последствиях",
+  "принципиальный": "не отступает от своих правил",
+  "лицемерный": "говорит одно, а думает другое",
+  "честный": "говорит правду прямо в лицо",
+  "беспринципный": "меняет убеждения ради выгоды",
+  "порядочный": "не поступится совестью даже в мелочи",
+  "двуличный": "в лицо одно, за спиной другое",
+  "неподкупный": "не возьмёт ни рубля сверх договорённости",
+  "продажный": "готов уступить за вознаграждение",
+  "педантичный": "проверяет каждую запятую в отчёте",
+  "небрежный": "делает наспех, кое-как",
+  "обстоятельный": "разбирает вопрос со всех сторон",
+  "неаккуратный": "пятна на одежде и бардак на столе",
+  "халатный": "пропускает сроки и забывает обещанное",
+  "скрупулёзный": "сверяет каждую цифру до копейки",
+  "тщательный": "прорабатывает детали до последней мелочи",
+  "недобросовестный": "делает для галочки, лишь бы отстали",
+  "верный": "не изменяет своим людям и слову",
+  "ветреный": "сегодня одно увлечение, завтра другое",
+  "добросовестный": "делает совестливо, даже когда никто не видит",
+  "ненадёжный": "обещание держит до удобного момента",
+  "постоянный": "годами верен привычкам и людям",
+  "непостоянный": "настроение и решения меняются каждый день",
+  "преданный": "остаётся рядом и в беде",
+  "вероломный": "предаёт в самый неожиданный момент",
+  "справедливый": "делит поровну и по заслугам",
+  "изворотливый": "выйдет из любой щели с выгодой",
+  "последовательный": "двигается от простого к сложному без скачков",
+  "бесхребетный": "не имеет своего мнения под давлением",
+  "уклончивый": "на прямой вопрос отвечает в обход",
+  "беспристрастный": "судит без личных симпатий",
+  "объективный": "оценивает только факты",
+  "нечестный": "втихую приписывает себе чужое",
+  "отважный": "идёт туда, где другие пятятся",
+  "робкий": "краснеет и теряется на людях",
+  "смелый": "первым берёт сложную задачу",
+  "трусливый": "при первых сложностях прячется",
+  "бесстрашный": "страх его не останавливает вовсе",
+  "боязливый": "пугается каждого шороха",
+  "храбрый": "держится стойко под ударом",
+  "пугливый": "вздрагивает от резкого звука",
+  "рисковый": "ставит всё на кон ради шанса",
+  "осторожный": "семь раз отмерит, потом решит",
+  "дерзкий": "говорит прямо даже сильным мира",
+  "благоразумный": "не лезет туда, где беда",
+  "пассивный": "ждёт, пока решат за него",
+  "неукротимый": "не сдаётся ни при каких ударах",
+  "азартный": "не может остановиться, когда играет",
+  "консервативный": "привычному доверяет больше новому",
+  "решительный": "взялся — доводит до конца без сомнений",
+  "нерешительный": "часами колеблется перед простым выбором",
+  "напористый": "пробивает своё, невзирая на возражения",
+  "малодушный": "отступает при первом же сопротивлении",
+  "волевой": "заставляет себя делать через «не хочу»",
+  "безынициативный": "ждёт указаний, сам не предложит",
+  "амбициозный": "нацелен на большие высоты",
+  "мягкотелый": "легко уступает под чужим напором",
+  "властный": "любит командовать и вести за собой",
+  "ведомый": "идёт туда, куда поведут",
+  "независимый": "сам решает, как жить и работать",
+  "покорный": "подчиняется без возражений",
+  "уступчивый": "в споре первым идёт на уступку",
+  "самовластный": "единолично решает за всех",
+  "своенравный": "делает по-своему, что бы ни говорили",
+  "послушный": "выполняет наставления без перечения",
+  "сострадательный": "чужая боль отзывается в нём самой",
+  "чёрствый": "проходит мимо чужой беды",
+  "чуткий": "замечает настроение по одному взгляду",
+  "бездушный": "на слёзы отвечает равнодушным кивком",
+  "отзывчивый": "первым бросается на помощь",
+  "безжалостный": "без снисхождения добивает слабого",
+  "жалостливый": "готов отдать последнее нуждающемуся",
+  "бессердечный": "чужие страдания его не трогают",
+  "сентиментальный": "плачет над книгой и старым кино",
+  "равнодушный": "ему всё равно, что происходит вокруг",
+  "эмпатичный": "чувствует собеседника без слов",
+  "бесчувственный": "не считывает ни настроения, ни границ",
+  "сухой": "говорит по делу, без тепла",
+  "сочувствующий": "искренне сопереживает чужой беде",
+  "сердечный": "в каждом слове теплота и участие",
+  "неотзывчивый": "просьбы оставляет без ответа",
+  "ранимый": "больно реагирует на любые замечания",
+  "толстокожий": "критика с него как с гуся вода",
+  "впечатлительный": "долго переживает даже мелкие события",
+  "хладнокровный": "в панике действует без суеты",
+  "тревожный": "жизнь постоянно что-то тревожит",
+  "неэмоциональный": "не показывает ни радости, ни печали",
+  "трепетный": "бережно относится к близким",
+  "бесстрастный": "ничем не выдаёт своих чувств",
+  "утончённый": "ценит тонкий вкус и изящное",
+  "прозаичный": "видит только практическую сторону",
+  "вдохновенный": "творит с горящим сердцем",
+  "неуклюжий": "задевает и роняет всё на пути",
+  "неотёсанный": "грубо и по-простому в общении",
+  "восторженный": "радуется новой идее как ребёнок",
+  "нежный": "говорит и касается бережно",
+  "неумолимый": "не даёт поблажек никому",
+  "глубокомысленный": "копает в смысл глубже поверхности",
+  "поверхностный": "схватывает верхний слой и идёт дальше",
+  "задумчивый": "часто уходит в свои мысли",
+  "легковесный": "мысли скользят, не углубляясь",
+  "рефлексирующий": "постоянно анализирует себя и мотивы",
+  "плоский": "суждения одномерные, без глубины",
+  "углублённый": "подолгу копается в одной теме",
+  "неглубокий": "не интересуется деталями и истоками",
+  "любознательный": "вечно спрашивает, как всё устроено",
+  "нелюбопытный": "новое его не занимает",
+  "аналитичный": "раскладывает проблему на части",
+  "узколобый": "видит лишь одну сторону вопроса",
+  "тривиальный": "мысли и решения банальны",
+  "пытливый": "копает до самой сути",
+  "интеллектуальный": "живёт умственной работой и идеями",
+  "неоригинальный": "повторяет чужие мысли и шаблоны",
+  "созерцательный": "любит наблюдать, не вмешиваясь",
+  "суетный": "мечется по мелочам дня",
+  "вдумчивый": "не спешит с выводами, докручивает мысль",
+  "банальный": "говорит заезженные истины",
+  "сосредоточенный": "полностью уходит в задачу",
+  "шаблонный": "решает всё по готовым трафаретам",
+  "погружённый": "отключается от мира в деле",
+  "заурядный": "ничем не выделяется из ряда",
+  "уединённый": "предпочитает тишину и одиночество",
+  "обывательский": "интересы замкнуты на быт",
+  "отрешённый": "смотрит сквозь людей, где-то в себе",
+  "приземлённый": "опирается только на осязаемое",
+  "мелочный": "застревает на пустяках",
+  "интровертированный": "заряжается в одиночестве",
+  "самодостаточный": "не ищет компании для счастья",
+  "безыдейный": "живёт без больших целей",
+  "разговорчивый": "легко заводит разговор с кем угодно",
+  "немногословный": "говорит коротко и по делу",
+  "словоохотливый": "охотно поддерживает любую беседу",
+  "молчаливый": "часами может не проронить слова",
+  "говорливый": "не умеет остановиться в разговоре",
+  "неразговорчивый": "на расспросы отвечает односложно",
+  "болтливый": "выболтает всё, что знает",
+  "безмолвный": "предпочитает молчать даже в компании",
+  "общительный": "легко сходится с новыми людьми",
+  "нелюдимый": "избегает компаний и толпы",
+  "коммуникабельный": "находит общий язык с любым",
+  "замкнутый": "держит всё в себе",
+  "неконтактный": "избегает общения, когда можно",
+  "компанейский": "душа любой посиделки",
+  "радушный": "встречает гостей как родных",
+  "некоммуникабельный": "с ним трудно завязать разговор",
+  "экспрессивный": "эмоции выплёскиваются ярко",
+  "тихий": "не поднимает голос никогда",
+  "оживлённый": "в компании сразу заводится разговор",
+  "сдержанный": "чувства держит при себе",
+  "шумный": "заметен издалека по голосу",
+  "необщительный": "сам не заговорит первым",
+  "громогласный": "говорит так, что слышно через этаж",
+  "скованный": "в компании зажат и неловок",
+  "остроумный": "сыплет меткими шутками",
+  "угрюмый": "лицо чаще всего пасмурное",
+  "ироничный": "подмечает нелепое с усмешкой",
+  "занудный": "дотошно пережёвывает одну тему",
+  "скучный": "с ним разговор не искрит",
+  "красноречивый": "речь льётся убедительно и образно",
+  "насмешливый": "любит поддеть и посмеяться",
+  "тусклый": "говорит и действует серо",
+  "скрытный": "о себе не рассказывает почти ничего",
+  "прямолинейный": "рубит правду в лоб",
+  "дипломатичный": "сглаживает острые углы в разговоре",
+  "открытый": "с ним всё просто и понятно",
+  "закрытый": "не пускает в свой внутренний мир",
+  "откровенный": "говорит о личном без стеснения",
+  "непроницаемый": "по лицу не поймёшь, что на уме",
+  "прямодушный": "мыслит и говорит без хитростей",
+  "недоверчивый": "каждому слову ищет подвох",
+  "доверчивый": "верит на слово, пока не обожгётся",
+  "настороженный": "держит ухо востро с новыми людьми",
+  "легковерный": "попадается на любую байку",
+  "чистосердечный": "признаётся прямо, даже когда сложно",
+  "подозрительный": "в каждом видит умысел",
+  "скептичный": "пока не докажут — не поверит",
+  "неискушённый": "не знает хитростей мира",
+  "проницательный": "видит людей насквозь",
+  "наивный": "верит в лучшее без оглядки",
+  "дальновидный": "просчитывает последствия на годы вперёд",
+  "простодушный": "прост душой и без хитринки",
+  "расчётливый": "каждый шаг взвешивает на выгоду",
+  "недальновидный": "живёт сегодняшним днём",
+  "прозорливый": "угадывает повороты заранее",
+  "незамысловатый": "прост и понятен без интриг",
+  "хитрый": "всегда найдёт обходной путь",
+  "бесхитростный": "хитрить не умеет вовсе",
+  "лукавый": "улыбается с задней мыслью",
+  "искренний": "говорит то, что на сердце",
+  "непосредственный": "реагирует естественно, без позы",
+  "коварный": "бьёт оттуда, откуда не ждут",
+  "манипулятивный": "руководит людьми через слабые струны",
+  "простоватый": "наивен и прост по-деревенски",
+  "выносливый": "выдержит и марафон, и аврал",
+  "изнеженный": "непривычен к тяготам",
+  "стойкий": "не сломается под грузом",
+  "хрупкий": "ломается от первого удара",
+  "работоспособный": "работает подолгу и без спада",
+  "невыносливый": "быстро выдыхается",
+  "крепкий": "закалён и здоров",
+  "ослабленный": "силы на исходе",
+  "терпеливый": "часами ждёт и не раздражается",
+  "нетерпеливый": "две минуты ожидания — уже пытка",
+  "усидчивый": "может сидеть над задачей часами",
+  "суетливый": "не находит места",
+  "беспокойный": "внутри всё время что-то ворочается",
+  "выдержанный": "сохраняет спокойствие под прессом",
+  "неторопливый": "делает размеренно, без гонки",
+  "взбалмошный": "поступки непредсказуемы",
+  "спокойный": "его не вывести из равновесия",
+  "вспыльчивый": "вспыхивает гневом от любой искры",
+  "уравновешенный": "держит ровный лад в любых бури",
+  "раздражительный": "всё раздражает на пустом месте",
+  "невозмутимый": "не меняется в лице ни при чём",
+  "нервозный": "нервничает на пустом месте",
+  "стабильный": "годами ровен, как дорога",
+  "неуравновешенный": "эмоции качает по кругу",
+  "неприхотливый": "довольствуется малым",
+  "неуживчивый": "с ним трудно ужиться в коллективе",
+  "трудолюбивый": "работает не покладая рук",
+  "привередливый": "всем недоволен и всё перебирает",
+  "неусидчивый": "не досидит и пяти минут",
+  "покладистый": "соглашается легко и без скандала",
+  "миролюбивый": "гасит любые ссоры",
+  "взрывной": "взрывается без предупреждения",
+  "расторопный": "схватывает дело и делает быстро",
+  "находчивый": "выкрутится из любой передряги",
+  "целеустремлённый": "идёт к цели, не сбиваясь",
+  "гибкий": "перестраивается под новые условия",
+  "основательный": "делает надолго и на совесть",
+  "запасливый": "всё нужное припасёт заранее",
+  "гостеприимный": "накормит и уложит любого гостя",
+  "домоседливый": "дома ему лучше, чем где-либо",
+  "великодушный": "прощает то, за что другие мстят",
+  "свободолюбивый": "не терпит клеток и ограничений",
+  "вдохновляющий": "зажигает людей одной речью",
+  "инициативный": "сам предлагает и сам делает",
+  "милосердный": "милует даже виноватых",
+  "сопереживающий": "переживает чужую беду как свою",
+  "дружелюбный": "располагает к себе с первой встречи",
+  "творческий": "придумывает новое на ходу",
+  "мудрый": "даёт совет, который не стареет",
+  "философичный": "всё сводит к большим вопросам",
+  "увлечённый": "горит делом с головой",
+  "одухотворённый": "живёт высокой идеей",
+  "обаятельный": "располагает к себе одной улыбкой",
+  "жизнерадостный": "всегда находит повод порадоваться",
+  "убедительный": "говорит так, что спорить не хочется",
+  "приветливый": "встречает всех открытой улыбкой",
+  "стратегичный": "видит доску на несколько ходов вперёд",
+  "интуитивный": "угадывает без логических цепочек",
+  "неуязвимый": "нападки с него стекают",
+  "осмотрительный": "сначала оглядится, потом шагнёт",
+  "надёжный": "обещал — значит сделает",
+  "непоколебимый": "не сдвинешь ни уговорами, ни давлением",
+  "работящий": "руки работают без понуканий",
+  "неспешный": "делает спокойно, но в срок",
+  "жадный": "последний кусок себе оставит",
+  "прижимистый": "и на чай раскошелится с трудом",
+  "корыстный": "дружит лишь ради выгоды",
+  "стяжательский": "копит добро ради самого накопления",
+  "лживый": "врёт даже там, где проще сказать правду",
+  "притворный": "играет роль, а не живёт",
+  "показной": "делает напоказ, не в дело",
+  "хвастливый": "каждый успех вытаскивает на свет",
+  "торопливый": "всё делает на бегу",
+  "мечущийся": "мечется между делами и решениями",
+  "непоседливый": "не может усидеть на месте",
+  "авантюрный": "лезет в рискованные затеи",
+  "обидчивый": "запомнит даже мелкую колкость",
+  "злопамятный": "обиды держит годами",
+  "ворчливый": "ворчит по любому поводу",
+  "самолюбивый": "любое слово принимает на свой счёт",
+  "гиперконтролирующий": "перепроверяет чужую работу до знака",
+  "придирающийся": "всегда найдёт, к чему придраться",
+  "бюрократичный": "прежде дела — бумага и формальность",
+  "назойливый": "свои советы навязывает настойчиво",
+  "упрямый": "стоит на своём до последнего",
+  "негибкий": "правило не нарушит никогда",
+  "застывший": "живёт в раз и навсегда сложенном порядке",
+  "ригидный": "не сворачивает с привычной колеи",
+  "гневливый": "вспыхивает по мелочи",
+  "несдержанный": "не сдерживает ни слова, ни порыва",
+  "бесшабашный": "головой в омут, не думая",
+  "задиристый": "лезет на рожон, ищет стычку",
+  "безответственный": "обещал — и забыл",
+  "наплевательский": "плевал на договорённости",
+  "пренебрегающий": "мелочей не замечает вовсе",
+  "самонадеянный": "уверен, что справится без подготовки",
+  "самовольный": "поступает по-своему без спроса",
+  "самоуправный": "сам решает, что можно, а что нельзя",
+  "строптивый": "всё делает наперекор",
+  "бунтарский": "всегда против системы",
+  "драматизирующий": "из мухи делает слона",
+  "демонстративный": "всё делает так, чтобы заметили",
+  "позёрский": "живёт на сцене даже в быту",
+  "нарочитый": "каждый жест рассчитан на публику",
+  "опасливый": "везде ждёт подвоха",
+  "суеверный": "не наступит на трещину в асфальте",
+  "взвинченный": "нервы на взводе постоянно",
+  "паникёрский": "в любой заминке видит катастрофу",
+  "капризный": "хочет так, а не как выходит",
+  "слезливый": "слёзы близко от повода",
+  "истеричный": "эмоции бьёт через край с криком",
+  "неустойчивый": "настроение скачет без причин",
+  "циничный": "над святым посмеётся без зазрения",
+  "разочарованный": "ни во что уже не верит",
+  "подавленный": "угнетён и еле тянет день",
+  "язвительный": "каждой репликой режет",
+  "замкнувшийся": "закрылся от всех после удара",
+  "отшельнический": "уходит в глухую одинокую жизнь",
+  "отчуждённый": "отстранился от людей и дел",
+  "отгороженный": "живёт за невидимой стеной",
+  "высокомерный": "смотрит сверху вниз",
+  "презрительный": "с презрением отметает всё чужое",
+  "нигилистичный": "не признаёт ничего авторитетного",
+  "надменный": "подчёркнуто ставит себя выше",
+  "паясничающий": "превращает всё в клоунаду",
+  "глумливый": "глумится над чужими слабостями",
+  "брехливый": "лает громче, чем кусает",
+  "ёрнический": "любую правду превращает в издёвку",
+  "переменчивый": "сегодня одно, завтра противоположное",
+  "несерьёзный": "к делу не отнесётся всерьёз",
+  "нестабильный": "то огонь, то лёд",
+  "расхлябанный": "разболтан и не собран",
+  "подначивающий": "постоянно подкалывает и задирает",
+  "провокационный": "специально провоцирует на срыв",
+  "проказливый": "вечно что-то выкидывает",
+  "бесцеремонный": "лезет без спроса и стеснения",
+  "выслеживающий": "тихо выслеживает чужие секреты",
+  "подсматривающий": "заглядывает туда, куда не звали",
+  "интриганский": "плетёт интриги за спиной",
+  "тайный": "о главном молчит",
+  "мстительный": "не забудет и не простит",
+  "злорадный": "радуется чужой неудаче",
+  "припомняющий": "в удобный момент вспомнит старое",
+  "карающий": "считает себя судьёй и палачом",
+  "враждебный": "в каждом видит врага",
+  "жестокий": "наслаждается чужой болью",
+  "бесчеловечный": "чужие страдания ничего не значат",
+  "деспотичный": "правит кнутом и страхом",
+  "агрессивный": "лезет в драку по любому поводу",
+  "озлобленный": "копит злость на весь мир",
+  "буйный": "не удерживает порывы",
+  "одичалый": "отбился от людей и норм",
+  "драчливый": "готов сцепиться из-за пустяка",
+  "кулачный": "решает споры кулаками",
+  "силовой": "давит силой, а не словом",
+  "давящий": "своим весом прижимает всех",
+  "ленивый": "работу откладывает до последнего",
+  "вялый": "движется без огонька",
+  "заторможенный": "соображает и делает с трудом",
+  "неповоротливый": "медлителен и грузен на подъём",
+};
+
+</script>
 </body>
 </html>
