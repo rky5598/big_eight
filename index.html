@@ -381,6 +381,8 @@
     </div>
     <div class="btn-row">
       <button class="btn-primary" onclick="startStage1()">Начать тестирование</button>
+      <button class="btn-secondary" onclick="document.getElementById('import-csv-input').click()">Импорт данных</button>
+      <input type="file" id="import-csv-input" accept=".csv" class="hidden" onchange="importCSV(event)">
       <button class="btn-secondary" onclick="runFullDemo()">Посмотреть демо-отчет</button>
     </div>
   </div>
@@ -425,10 +427,10 @@
           <p class="sub" id="report-meta"></p>
         </div>
         <div class="btn-row no-print" style="margin-top:0;">
-          <button class="btn-csv" onclick="exportCSV()">Экспорт в CSV</button>
+          <button class="btn-csv" onclick="exportCSV()">Экспорт данных</button>
           <button class="btn-success" onclick="downloadPNG()">Скачать PNG-график</button>
           <button class="btn-primary" onclick="window.print()">Сохранить PDF / Печать</button>
-          <button class="btn-secondary" onclick="location.reload()">Пройти заново</button>
+          <button class="btn-secondary" onclick="resetTest()">Пройти заново</button>
         </div>
       </div>
 
@@ -763,6 +765,8 @@ f: "Мышечная фрустрация: агрессивность, озло�
 };
 
 const LABELS_LIKERT = ["Совсем нет", "Скорее нет", "Средне", "Скорее да", "Точно да"];
+const STORAGE_KEY = "adaptive_8factor_state_v1";
+
 let currentStage = 1;
 let currentItems = [];
 let answers = {};
@@ -771,6 +775,29 @@ let axisRanking = [];
 let lastReportData = null;
 let stage3Items = [];
 let stage4Items = [];
+
+function saveState(screen = "test") {
+  try {
+    const respInput = document.getElementById("resp-name");
+    const state = {
+      screen,
+      respName: respInput ? respInput.value : "",
+      currentStage,
+      currentItemIds: currentItems.map(it => it.id),
+      answers,
+      domainTiers,
+      axisRanking,
+      stage3ItemIds: stage3Items.map(it => it.id),
+      stage4ItemIds: stage4Items.map(it => it.id)
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function resetTest() {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
 
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -803,6 +830,7 @@ function startStage1() {
   document.getElementById("test-desc").textContent = "Оцените, насколько каждое слово описывает ваш устойчивый характер в повседневной жизни:";
   document.getElementById("btn-next").textContent = "Перейти к уточнению →";
   renderItems();
+  saveState("test");
 }
 
 function renderItems() {
@@ -833,6 +861,7 @@ function selectAnswer(itemId, val, labelEl) {
   labelEl.classList.add("selected");
   labelEl.querySelector("input").checked = true;
   updateProgress();
+  saveState("test");
 }
 
 function updateProgress() {
@@ -861,6 +890,7 @@ function autoFillCurrentStage() {
     answers[it.id] = base;
   });
   renderItems();
+  saveState("test");
 }
 
 function handleNextStage() {
@@ -915,6 +945,7 @@ function buildStage2() {
   document.getElementById("test-desc").innerHTML = `Ваши ведущие оси: <b>${axisRanking[0].name}</b> и <b>${axisRanking[1].name}</b>, а также <b>${axisRanking[2].name}</b> и <b>${axisRanking[3].name}</b>. Оцените уточняющие характеристики.`;
   document.getElementById("btn-next").textContent = "Перейти к диагностике состояний →";
   renderItems();
+  saveState("test");
 }
 
 function buildStage3() {
@@ -938,6 +969,7 @@ function buildStage3() {
   document.getElementById("test-desc").innerHTML = `Оцените, насколько каждое слово описывает ваше типичное состояние за последний год. Скрининг затрагивает только ведущие оси: <b>${axisRanking[0].name.split(" (")[0]}</b>, <b>${axisRanking[1].name.split(" (")[0]}</b>, <b>${axisRanking[2].name.split(" (")[0]}</b> и <b>${axisRanking[3].name.split(" (")[0]}</b>.`;
   document.getElementById("btn-next").textContent = "Перейти к уточнению фрустраций →";
   renderItems();
+  saveState("test");
 }
 
 function poleStatFromStage3(dd) {
@@ -974,6 +1006,7 @@ function buildStage4() {
   document.getElementById("test-desc").innerHTML = `Скрининг показал напряжённые векторы: <b>${frAxes.join(", ")}</b>.`;
   document.getElementById("btn-next").textContent = "Завершить тест и построить профиль ✓";
   renderItems();
+  saveState("test");
 }
 
 // ===== Озвучка и словарные объяснения =====
@@ -1178,6 +1211,7 @@ const acq = Math.round((rawAll.reduce((a, b) => a + b, 0) / rawAll.length) * 100
   renderInterpretation(sorted, acq, acqOk, frIndex);
   drawCharts(reportDomains, sorted.slice(0, 4), respName, dateStr, acq, totalAnswered);
   window.scrollTo({ top: 0, behavior: "smooth" });
+  saveState("report");
 }
 
 function poleVerdict(ps) {
@@ -2461,6 +2495,196 @@ const EXAMPLES = {
   console.log("Остатки старых слов:", leftoverDeprecated.length ? leftoverDeprecated : "✅ Полностью очищено");
   console.groupEnd();
 })();
+
+
+function getFullItemPool() {
+  const map = {};
+  BANK.forEach(d => d.facets.forEach(f => f.items.forEach(it => {
+    map[it.id] = { ...it, domId: d.id, facId: f.id };
+  })));
+  REAL_MARKERS.forEach((m, i) => {
+    const id = 1000 + i;
+    map[id] = { id, w: m.w, domId: m.d, pol: "R" };
+  });
+  SYNDROMES.forEach((s, si) => s.words.forEach((wm, wi) => {
+    const id = 2000 + si * 4 + wi;
+    map[id] = { id, w: wm.w, domId: s.d, pol: "F", syn: s.sid };
+  }));
+  return map;
+}
+
+function restoreSavedState() {
+  let raw;
+  try {
+    raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch (e) {
+    return;
+  }
+  if (!raw || !raw.answers || Object.keys(raw.answers).length === 0) return;
+
+  const pool = getFullItemPool();
+  if (raw.respName) document.getElementById("resp-name").value = raw.respName;
+  answers = raw.answers || {};
+  domainTiers = raw.domainTiers || {};
+  axisRanking = raw.axisRanking || [];
+  currentStage = raw.currentStage || 1;
+  currentItems = (raw.currentItemIds || []).map(id => pool[id]).filter(Boolean);
+  stage3Items = (raw.stage3ItemIds || []).map(id => pool[id]).filter(Boolean);
+  stage4Items = (raw.stage4ItemIds || []).map(id => pool[id]).filter(Boolean);
+
+  if (raw.screen === "report") {
+    buildFinalReport();
+    return;
+  }
+
+  if (currentItems.length > 0) {
+    document.getElementById("screen-intro").classList.add("hidden");
+    document.getElementById("screen-test").classList.remove("hidden");
+    document.getElementById("screen-report").classList.add("hidden");
+
+    if (currentStage === 1) {
+      document.getElementById("stage-label").textContent = "Этап 1 из 4 • Скрининг";
+      document.getElementById("test-title").textContent = "Этап 1: Базовый скрининг (64 дескриптора)";
+      document.getElementById("test-desc").textContent = "Оцените, насколько каждое слово описывает ваш устойчивый характер в повседневной жизни:";
+      document.getElementById("btn-next").textContent = "Перейти к уточнению →";
+    } else if (currentStage === 2) {
+      document.getElementById("stage-label").textContent = "Этап 2 из 4 • Углубление";
+      document.getElementById("test-title").textContent = `Этап 2: Адаптивное уточнение (${currentItems.length} дескриптора)`;
+      document.getElementById("test-desc").innerHTML = `Ваши ведущие оси: <b>${axisRanking[0].name}</b> и <b>${axisRanking[1].name}</b>, а также <b>${axisRanking[2].name}</b> и <b>${axisRanking[3].name}</b>. Оцените уточняющие характеристики.`;
+      document.getElementById("btn-next").textContent = "Перейти к диагностике состояний →";
+    } else if (currentStage === 3) {
+      document.getElementById("stage-label").textContent = "Этап 3 из 4 • Скрининг состояний";
+      document.getElementById("test-title").textContent = `Этап 3: Скрининг состояний «реализация / фрустрация» (${currentItems.length} маркеров)`;
+      document.getElementById("test-desc").innerHTML = `Оцените, насколько каждое слово описывает ваше типичное состояние за последний год. Скрининг затрагивает только ведущие оси: <b>${axisRanking[0].name.split(" (")[0]}</b>, <b>${axisRanking[1].name.split(" (")[0]}</b>, <b>${axisRanking[2].name.split(" (")[0]}</b> и <b>${axisRanking[3].name.split(" (")[0]}</b>.`;
+      document.getElementById("btn-next").textContent = "Перейти к уточнению фрустраций →";
+    } else if (currentStage === 4) {
+      document.getElementById("stage-label").textContent = "Этап 4 из 4 • Синдромы фрустрации";
+      document.getElementById("test-title").textContent = `Этап 4: Синдромная детализация фрустраций (${currentItems.length} слов)`;
+      document.getElementById("btn-next").textContent = "Завершить тест и построить профиль ✓";
+    }
+    renderItems();
+  }
+}
+
+function importCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const text = e.target.result.replace(/^\uFEFF/, "");
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) {
+        alert("Файл не содержит данных для импорта.");
+        return;
+      }
+
+      const sep = lines[0].includes(";") ? ";" : ",";
+      const parseLine = (line) => {
+        const res = [];
+        let cur = "", inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if (ch === sep && !inQuotes) {
+            res.push(cur); cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur);
+        return res;
+      };
+
+      const headers = parseLine(lines[0]);
+      const values = parseLine(lines[1]);
+      const dataMap = {};
+      headers.forEach((h, idx) => { dataMap[h.trim()] = (values[idx] || "").trim(); });
+
+      const importedAnswers = {};
+      BANK.forEach(d => d.facets.forEach(f => f.items.forEach(it => {
+        const val = parseInt(dataMap[`Q${it.id}_${d.id}_${f.id}`], 10);
+        if (val >= 1 && val <= 5) importedAnswers[it.id] = val;
+      })));
+      REAL_MARKERS.forEach((m, i) => {
+        const val = parseInt(dataMap[`R${i + 1}_${m.d}`], 10);
+        if (val >= 1 && val <= 5) importedAnswers[1000 + i] = val;
+      });
+      SYNDROMES.forEach((s, si) => s.words.forEach((wm, wi) => {
+        const val = parseInt(dataMap[`F${si * 4 + wi + 1}_${s.d}_${s.sid}`], 10);
+        if (val >= 1 && val <= 5) importedAnswers[2000 + si * 4 + wi] = val;
+      }));
+
+      if (Object.keys(importedAnswers).length < 64) {
+        alert("Не удалось распознать ответы в файле. Убедитесь, что выбран файл, выгруженный кнопкой «Экспорт данных».");
+        return;
+      }
+
+      answers = importedAnswers;
+      if (dataMap["Respondent"]) {
+        document.getElementById("resp-name").value = dataMap["Respondent"];
+      }
+
+      const ranking = BANK.map(d => {
+        let sum = 0, cnt = 0;
+        d.facets.forEach(f => f.items.forEach(it => {
+          if (it.s === 1) {
+            const raw = answers[it.id];
+            sum += it.r ? (6 - raw) : raw;
+            cnt++;
+          }
+        }));
+        return { id: d.id, name: d.name, t: toTScore(sum / cnt, 0.62) };
+      }).sort((a, b) => b.t - a.t);
+
+      axisRanking = ranking;
+      domainTiers = {};
+      ranking.forEach((item, idx) => {
+        if (idx < 2) domainTiers[item.id] = "top12";
+        else if (idx < 4) domainTiers[item.id] = "top34";
+        else domainTiers[item.id] = "base";
+      });
+
+      const top4 = axisRanking.slice(0, 4).map(x => x.id);
+      stage3Items = [];
+      REAL_MARKERS.forEach((m, i) => {
+        if (top4.includes(m.d)) stage3Items.push({ id: 1000 + i, w: m.w, domId: m.d, pol: "R" });
+      });
+      SYNDROMES.forEach((s, si) => {
+        if (!top4.includes(s.d)) return;
+        s.words.forEach((wm, wi) => {
+          if (wm.scr) stage3Items.push({ id: 2000 + si * 4 + wi, w: wm.w, domId: s.d, pol: "F", syn: s.sid });
+        });
+      });
+
+      stage4Items = [];
+      SYNDROMES.forEach((s, si) => {
+        if (!top4.includes(s.d)) return;
+        s.words.forEach((wm, wi) => {
+          const id = 2000 + si * 4 + wi;
+          if (!wm.scr && answers[id] !== undefined) {
+            stage4Items.push({ id, w: wm.w, domId: s.d, pol: "F", syn: s.sid });
+          }
+        });
+      });
+
+      currentStage = 4;
+      currentItems = stage4Items;
+      document.getElementById("screen-intro").classList.add("hidden");
+      buildFinalReport();
+    } catch (err) {
+      alert("Ошибка при чтении CSV-файла.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
+restoreSavedState();
 </script>
 </body>
 </html>
