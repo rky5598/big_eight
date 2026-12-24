@@ -967,7 +967,7 @@ function buildStage3() {
   document.getElementById("stage-label").textContent = "Этап 3 из 4 • Скрининг состояний";
   document.getElementById("test-title").textContent = `Этап 3: Скрининг состояний «реализация / фрустрация» (${currentItems.length} маркеров)`;
   document.getElementById("test-desc").innerHTML = `Оцените, насколько каждое слово описывает ваше типичное состояние за последний год. Скрининг затрагивает только ведущие оси: <b>${axisRanking[0].name.split(" (")[0]}</b>, <b>${axisRanking[1].name.split(" (")[0]}</b>, <b>${axisRanking[2].name.split(" (")[0]}</b> и <b>${axisRanking[3].name.split(" (")[0]}</b>.`;
-  document.getElementById("btn-next").textContent = "Перейти к уточнению фрустраций →";
+  document.getElementById("btn-next").textContent = "Далее →";
   renderItems();
   saveState("test");
 }
@@ -1241,7 +1241,7 @@ function renderPoleSection(sorted) {
   });
 
   const synTable = synRows.length
-    ? `<h3 style="margin-top:20px;">Синдромная детализация фрустраций</h3><p class="sub">Средний балл синдрома: 2,8–3,5 — выраженная фрустрация; ≥3,6 — акцентуированная.</p><table><thead><tr><th>Ось</th><th>Синдром</th><th>Средний балл</th><th>Зона</th><th>Что делать (мостик к трекеру)</th></tr></thead><tbody>${synRows.join("")}</tbody></table>`
+    ? `<h3 style="margin-top:20px;">Синдромная детализация фрустраций</h3><p class="sub">Средний балл синдрома: 2,8–3,5 — выраженная фрустрация; ≥3,6 — акцентуированная.</p><table><thead><tr><th>Ось</th><th>Синдром</th><th>Средний балл</th><th>Зона</th><th>Что делать</th></tr></thead><tbody>${synRows.join("")}</tbody></table>`
     : `<p class="sub" style="margin-top:14px;">Выраженные синдромы фрустрации не выявлены: уточняющий этап не потребовался.</p>`;
 
   el.innerHTML = `
